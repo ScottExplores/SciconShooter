@@ -29,8 +29,8 @@ test('the share card, its description, and the boot loader flip at closesAt', as
     assert.doesNotMatch(match[1], /25K|25,000/);
   }
   assert.doesNotMatch(served.match(/property="og:image" content="([^"]*)"/)[1], /25k/);
-  // The inline boot script picks the event loader only before the same instant.
-  assert.equal((html.match(new RegExp(CLOSE.replace(/\./g, '\\.'), 'g')) || []).length, 2);
+  // Paths the root-only middleware does not rewrite get the static HTML as-is.
+  assert.doesNotMatch(html, /scicon-share-25k|25K|25,000/);
 });
 
 test('after the close the live weekly board is the 500 RSC first round to Dec 6 noon PT', () => {

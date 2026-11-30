@@ -148,7 +148,8 @@ test('the live prize is one 25,000 RSC November event', () => {
   assert.doesNotMatch(claimSource, /fund manually|Scott funds/);
   assert.doesNotMatch(source, /fund manually|Scott funds|An RFP pool is logged/);
   assert.doesNotMatch(htmlSource, /fund manually|Scott funds|An RFP pool is logged/);
-  assert.match(htmlSource, /Top score by Nov 29 wins 25,000 RSC for ResearchHub science\./);
+  assert.doesNotMatch(htmlSource, /Top score by Nov 29 wins 25,000 RSC/);
+  assert.match(htmlSource, /<meta name="description" content="Play games\. Fund science\./);
   assert.match(source, /Weekly Funding/);
   assert.match(source, /25K High Score/);
   assert.doesNotMatch(source, /SciCon Big Event/);
