@@ -56,8 +56,10 @@ test('social cards are 1200x630 and the metadata follows the 25K close', async (
   assert.match(applied, /name="twitter:image" content="https:\/\/sciconshooter\.xyz\/social\/scicon-share\.png\?v=gen2"/);
   assert.match(applied, /name="twitter:card" content="summary_large_image"/);
 
-  assert.match(html, /property="og:image" content="https:\/\/sciconshooter\.xyz\/social\/scicon-share-25k\.png\?v=gen2-25k"/);
-  assert.match(html, /name="twitter:image" content="https:\/\/sciconshooter\.xyz\/social\/scicon-share-25k\.png\?v=gen2-25k"/);
+  // Static HTML serves every path (SPA rewrites), so it carries the normal card.
+  assert.match(html, /property="og:image" content="https:\/\/sciconshooter\.xyz\/social\/scicon-share\.png\?v=gen2"/);
+  assert.match(html, /name="twitter:image" content="https:\/\/sciconshooter\.xyz\/social\/scicon-share\.png\?v=gen2"/);
+  assert.doesNotMatch(html, /scicon-share-25k|25K RSC high score event|25,000 RSC/);
   assert.match(html, /name="twitter:card" content="summary_large_image"/);
   assert.match(html, /property="og:image:width" content="1200"/);
   assert.match(html, /property="og:image:height" content="630"/);

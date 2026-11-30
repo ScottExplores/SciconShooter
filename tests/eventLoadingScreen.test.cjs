@@ -65,16 +65,9 @@ test('the Umbra loading screen follows the 25K event window and the existing loa
   assert.doesNotMatch(startup, /umbra-needlewing|nih-ship\.png|event-loading-screen/);
   assert.match(art, /EVENT_LOADING_ART_EXTRA_WAIT_MS = 1000/);
   assert.match(art, /fetchPriority = 'high'/);
-  assert.match(html, new RegExp(SCICON_BIG_EVENT.startsAt));
-  assert.match(html, new RegExp(SCICON_BIG_EVENT.closesAt));
-  assert.match(html, /if \(!\(now >= startsAt && now < closesAt\)\) return;/);
-  assert.match(html, /setAttribute\('fetchpriority', 'high'\)/);
   for (const url of splashUrls) {
     assert.match(art, new RegExp(url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-    assert.match(html, new RegExp(url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   }
-  const htmlUrls = html.slice(html.indexOf('var urls = ['), html.indexOf('];', html.indexOf('var urls = [')));
-  const backgroundAt = htmlUrls.indexOf('loading-background.png');
-  const emblemAt = htmlUrls.indexOf('loading-emblem.png');
-  assert.ok(emblemAt >= 0 && backgroundAt > emblemAt);
+  // The 25K is over: the static boot HTML no longer preloads or paints the splash.
+  assert.doesNotMatch(html, /var urls = \[|umbra-needlewing|sci-event-loader|25,000|25K/);
 });
