@@ -8032,6 +8032,7 @@ const App: React.FC = () => {
         <React.Suspense fallback={null}>
           <GameStage
             key={gameId}
+            lockPhoneAspect
             resumeCountdown={resumeCountdown}
             canvas={{
               stats,
