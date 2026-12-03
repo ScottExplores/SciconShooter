@@ -3477,6 +3477,20 @@ export class PixiGameRenderer {
         view.root.rotation = entity.beamAngleRadians;
       }
       const radius = Math.min(10, Math.min(width, height) * 0.45);
+      if (entity.isTelegraph && entity.isCornerAmbushSideSweepLane) {
+        // Corner-ram side sweep: a faint strip with crisp edges marks exactly
+        // the band the body will cross, brightening as the charge nears.
+        const urgency = 1 - Math.max(0, Math.min(1, entity.life / Math.max(1, entity.maxLife)));
+        const pulse = 0.5 + Math.sin(engineFrame * 0.32) * 0.5;
+        view.aura.rect(-width / 2, -height / 2, width, height)
+          .fill({ color, alpha: 0.12 + urgency * 0.12 + pulse * 0.04 });
+        const edge = 2;
+        view.body.rect(-width / 2, -height / 2, width, edge)
+          .fill({ color, alpha: 0.75 + urgency * 0.25 });
+        view.body.rect(-width / 2, height / 2 - edge, width, edge)
+          .fill({ color, alpha: 0.75 + urgency * 0.25 });
+        return;
+      }
       if (entity.isTelegraph) {
         const matchedLane = Boolean(entity.beamFillRatio);
         view.aura.roundRect(-width / 2, -height / 2, width, height, radius)
@@ -7997,6 +8011,21 @@ export class PixiGameRenderer {
           lock.angleRadians,
           pulse * cueReveal
         );
+        if (lock.sideSweep) {
+          // Narrow-arena side sweep: outline the exact band in Umbra's red aim
+          // style above the blackout, held visible until the charge starts.
+          const laneTop = lock.laneCenterY - lock.laneHeight / 2 + shakeY;
+          const laneAlpha = pulse * Math.max(0.6, cueReveal);
+          this.cornerAmbushGuide
+            .rect(-overscan, laneTop, this.width + overscan * 2, lock.laneHeight)
+            .fill({ color: '#ef233c', alpha: 0.1 * laneAlpha });
+          for (const edgeY of [laneTop, laneTop + lock.laneHeight]) {
+            this.cornerAmbushGuide
+              .moveTo(-overscan, edgeY)
+              .lineTo(this.width + overscan, edgeY)
+              .stroke({ color: '#ef233c', width: 2, alpha: laneAlpha });
+          }
+        }
         if (this.previewDebugOverlays.safeRegions) {
           this.cornerAmbushGuide
             .moveTo(startX, startY)

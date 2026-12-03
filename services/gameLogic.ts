@@ -472,6 +472,7 @@ import {
 import {
   CORNER_AMBUSH_RAM_MAX_LIVE_SECONDS,
   CORNER_AMBUSH_RAM_MIN_LIVE_SECONDS,
+  CORNER_AMBUSH_RAM_SIDE_SWEEP_DURATION_SCALE,
   resolveCornerAmbushRamLock,
   sampleCornerAmbushRamProgress,
   type CornerAmbushRamLock
@@ -515,6 +516,7 @@ import {
 } from './gameplay/bosses/BossComponentRuntime';
 import {
   intersectsBossCollisionMask,
+  resolveBossCollisionMaskBodyFootprint,
   type BossCollisionMask
 } from './gameplay/bosses/BossCollisionMask';
 import {
@@ -590,6 +592,7 @@ export type BossCornerAmbushRamState = {
 type UmbraVanishReentryOptions = {
   durations?: BossVanishReentryDurationInput;
   startHidden?: boolean;
+  allowOffscreenReentry?: boolean;
 };
 export type BossTrackingPincerState = {
   actionClipId: string;
@@ -946,6 +949,8 @@ export class Entity {
   bossSerialBeatHoldY: number | null = null;
   bossCornerAmbushBeamState?: BossCornerAmbushBeamState;
   bossCornerAmbushRamState?: BossCornerAmbushRamState;
+  /** Non-damaging warning strip for a narrow-arena corner-ram side sweep. */
+  isCornerAmbushSideSweepLane?: boolean;
   bossVanishReentryState?: Readonly<BossVanishReentryRuntimeState>;
   bossVanishReentryStage?: BossVanishReentryStage;
   bossVanishReentryProgress: number = 0;
@@ -9058,7 +9063,8 @@ export class GameEngine {
       targetX,
       targetY,
       reentryX: reentryX + boss.width / 2,
-      reentryY: reentryY + boss.height / 2
+      reentryY: reentryY + boss.height / 2,
+      allowOffscreenReentry: options.allowOffscreenReentry
     });
     boss.bossVanishReentryState = createBossVanishReentryRuntimeState({
       startFrame: this.frameCount - (options.startHidden ? fadeOutFrames : 0),
@@ -9092,7 +9098,10 @@ export class GameEngine {
     boss.bossVanishReentryProgress = sample.stageProgress;
     boss.bossVanishOpacity = sample.opacity;
     if (sample.stage === 'reentry-warning') {
-      boss.bossPresentationBankRadians = sample.reentryAngleRadians - Math.PI / 2;
+      const sideSweep = boss.bossCornerAmbushRamState?.lock.sideSweep;
+      boss.bossPresentationBankRadians = sideSweep
+        ? boss.bossCornerAmbushRamState!.lock.bankRadians
+        : sample.reentryAngleRadians - Math.PI / 2;
       if (previousStage !== sample.stage) {
         this.spawnRingEffect(sample.target.x, sample.target.y, '#ef4444');
         this.playSound('siren', 0.62);
@@ -9855,7 +9864,7 @@ export class GameEngine {
   queueEliteLaneLaser(source: Entity) {
     if (this.pendingEnemyLasers.some((laser) => laser.sourceId === source.id)) return false;
     const activeLaneBeams = this.entities.reduce((count, entity) => (
-      count + Number(!entity.markedForDeletion && entity.isDetachedBeam)
+      count + Number(!entity.markedForDeletion && entity.isDetachedBeam && !entity.isCornerAmbushSideSweepLane)
     ), 0);
     if (this.pendingEnemyLasers.length + activeLaneBeams >= 3) return false;
 
@@ -16826,6 +16835,10 @@ export class GameEngine {
       0,
       Math.floor(linkedAction.parameters?.sequence ?? cue.executionIndex)
     );
+    const bodyMask = this.getBossCollisionMask(boss);
+    const bodyFootprint = bodyMask
+      ? resolveBossCollisionMaskBodyFootprint(bodyMask, boss.width, boss.height)
+      : null;
     const lock = resolveCornerAmbushRamLock({
       sequence,
       arenaWidth: this.width,
@@ -16834,7 +16847,10 @@ export class GameEngine {
       bossHeight: boss.height,
       playerCenterX: this.player.x + this.player.width / 2,
       playerCenterY: this.player.y + this.player.height / 2,
-      mobileProfile: this.mobileProfile
+      mobileProfile: this.mobileProfile,
+      bodyCenterOffsetY: bodyFootprint?.centerOffsetY,
+      bodyWidth: bodyFootprint?.width,
+      bodyHeight: bodyFootprint?.height
     });
     const warningFrames = Math.max(
       1,
@@ -16877,6 +16893,7 @@ export class GameEngine {
       lock.targetY,
       {
         startHidden: continuingFromHiddenExit,
+        allowOffscreenReentry: lock.sideSweep,
         // The corner charge may vanish only briefly. A longer empty black
         // reads as Umbra doing nothing before the lower-corner ram.
         durations: {
@@ -16895,11 +16912,43 @@ export class GameEngine {
     boss.vx = 0;
     boss.vy = 0;
     boss.isCharging = true;
-    boss.bossPresentationBankRadians = lock.angleRadians - Math.PI / 2;
+    boss.bossPresentationBankRadians = lock.bankRadians;
+    if (lock.sideSweep) this.spawnCornerAmbushSideSweepLane(boss, lock, warningFrames);
     if (!this.isUmbraNeedlewing(boss)) {
       this.spawnRingEffect(lock.targetX, lock.targetY, '#ef4444');
     }
     this.playSound('siren', 0.78);
+  }
+
+  /**
+   * Narrow-arena side sweep warning: a faint full-width strip outlining exactly
+   * the band the body will cross. It never deals damage and expires as the
+   * charge starts, so leaving the strip is the dodge.
+   */
+  private spawnCornerAmbushSideSweepLane(
+    boss: Entity,
+    lock: CornerAmbushRamLock,
+    warningFrames: number
+  ) {
+    const lane = this.createEntity(
+      EntityType.PROJECTILE,
+      0,
+      lock.laneCenterY - lock.laneHeight / 2
+    );
+    lane.isBeam = true;
+    lane.isTelegraph = true;
+    lane.beamAxis = 'horizontal';
+    lane.width = this.width;
+    lane.height = lock.laneHeight;
+    lane.life = Math.max(1, warningFrames);
+    lane.maxLife = lane.life;
+    lane.color = '#818cf8';
+    lane.damage = 0;
+    lane.variant = lock.sequence;
+    lane.isCornerAmbushSideSweepLane = true;
+    lane.isDetachedBeam = true;
+    this.entities.push(lane);
+    return lane;
   }
 
   private fireBossCornerAmbushRam(boss: Entity, cue: BossTimelineCue) {
@@ -16909,7 +16958,8 @@ export class GameEngine {
       return;
     }
     const liveSeconds = clamp(
-      cue.clip.durationSeconds,
+      cue.clip.durationSeconds
+        * (state.lock.sideSweep ? CORNER_AMBUSH_RAM_SIDE_SWEEP_DURATION_SCALE : 1),
       CORNER_AMBUSH_RAM_MIN_LIVE_SECONDS,
       CORNER_AMBUSH_RAM_MAX_LIVE_SECONDS
     );
@@ -23284,7 +23334,7 @@ export class GameEngine {
           boss.y = lock.startY;
           boss.vx = 0;
           boss.vy = 0;
-          boss.bossPresentationBankRadians = lock.angleRadians - Math.PI / 2;
+          boss.bossPresentationBankRadians = lock.bankRadians;
           return;
         }
       }
@@ -23301,7 +23351,7 @@ export class GameEngine {
       boss.y = lock.startY + (lock.exitY - lock.startY) * progress;
       boss.vx = boss.x - previousX;
       boss.vy = boss.y - previousY;
-      boss.bossPresentationBankRadians = lock.angleRadians - Math.PI / 2;
+      boss.bossPresentationBankRadians = lock.bankRadians;
       if (rawProgress < 1) return;
       boss.bossCornerAmbushRamState = undefined;
       boss.bossPresentationBankRadians = 0;

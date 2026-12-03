@@ -36,6 +36,11 @@ export interface BossVanishReentryGeometryInput {
   /** Boss-center position used from the re-entry warning onward. */
   readonly reentryX: number;
   readonly reentryY: number;
+  /**
+   * Keep the re-entry point as given instead of clamping the body on-screen
+   * (a side sweep re-enters mostly beyond the arena edge).
+   */
+  readonly allowOffscreenReentry?: boolean;
 }
 
 export interface BossVanishReentryLockRatios {
@@ -199,16 +204,20 @@ export const resolveBossVanishReentryLock = (
   const startY = clamp(finiteOr(input.startY, arenaHeight / 2), minimumCenterY, maximumCenterY);
   const targetX = clamp(finiteOr(input.targetX, arenaWidth / 2), 0, arenaWidth);
   const targetY = clamp(finiteOr(input.targetY, arenaHeight / 2), 0, arenaHeight);
-  const reentryX = clamp(
-    finiteOr(input.reentryX, arenaWidth / 2),
-    minimumCenterX,
-    maximumCenterX
-  );
-  const reentryY = clamp(
-    finiteOr(input.reentryY, arenaHeight / 2),
-    minimumCenterY,
-    maximumCenterY
-  );
+  const reentryX = input.allowOffscreenReentry
+    ? finiteOr(input.reentryX, arenaWidth / 2)
+    : clamp(
+      finiteOr(input.reentryX, arenaWidth / 2),
+      minimumCenterX,
+      maximumCenterX
+    );
+  const reentryY = input.allowOffscreenReentry
+    ? clamp(finiteOr(input.reentryY, arenaHeight / 2), 0, arenaHeight)
+    : clamp(
+      finiteOr(input.reentryY, arenaHeight / 2),
+      minimumCenterY,
+      maximumCenterY
+    );
   const deltaX = targetX - reentryX;
   const deltaY = targetY - reentryY;
   const distance = Math.hypot(deltaX, deltaY);
