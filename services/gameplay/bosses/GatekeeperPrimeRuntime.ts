@@ -115,11 +115,19 @@ const clamp = (value: number, minimum: number, maximum: number) => (
 );
 
 const normalizeAttackTempoMultiplier = (value: number) => (
-  clamp(Number.isFinite(value) ? value : 1, 1, 1.35)
+  clamp(Number.isFinite(value) && value > 0 ? value : 1, 0.4, 1.35)
 );
 
 const scaleAttackFrames = (frames: number, tempoMultiplier: number, minimum = 1) => (
   Math.max(minimum, Math.round(frames / normalizeAttackTempoMultiplier(tempoMultiplier)))
+);
+
+/**
+ * Active damage windows only ever shorten: a relaxed (<1) Campaign tempo
+ * spaces attacks out and lengthens warnings, but never holds a beam longer.
+ */
+const scaleActiveFrames = (frames: number, tempoMultiplier: number, minimum = 1) => (
+  scaleAttackFrames(frames, Math.max(1, normalizeAttackTempoMultiplier(tempoMultiplier)), minimum)
 );
 
 /**
@@ -142,7 +150,7 @@ export const resolveGatekeeperPrimeAttackSchedule = (
       tempo
     )
   );
-  const fireEndFrame = fireStartFrame + scaleAttackFrames(
+  const fireEndFrame = fireStartFrame + scaleActiveFrames(
     GATEKEEPER_PRIME_FIRE_END_FRAME - GATEKEEPER_PRIME_FIRE_START_FRAME,
     tempo,
     24
@@ -169,7 +177,7 @@ export const resolveGatekeeperPrimeAttackSchedule = (
       tempo
     )
   );
-  const signatureFireEndFrame = signatureFireStartFrame + scaleAttackFrames(
+  const signatureFireEndFrame = signatureFireStartFrame + scaleActiveFrames(
     GATEKEEPER_PRIME_SIGNATURE_FIRE_END_FRAME - GATEKEEPER_PRIME_SIGNATURE_FIRE_START_FRAME,
     tempo,
     30
