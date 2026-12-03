@@ -70,7 +70,9 @@ export const CAMPAIGN_BOSS_PACING: Readonly<Record<string, CampaignBossPacing>> 
   'stage-ion-citadel-major-boss': { health: 0.5, timelineStretch: 1.25, projectileCount: 0.9 },
   // M20 Frontier Crownclaw
   'stage-terminus-ascendant-major-boss': { health: 0.18, timelineStretch: 1.8, warning: 1.5, projectileCount: 0.5, projectileSpeed: 0.85 },
-  // M25 Helios Clawcarrier
+  // M25 Helios Clawcarrier. Its two cannons soak shots before the hull by
+  // design, so the health bar holds near full for the cannon stage and then
+  // drains. Lighter cannons were tried and knocked M25 off the curve both ways.
   'stage-prism-expanse-commander-major-boss': { health: 0.4, timelineStretch: 1.6, projectileCount: 0.5, shotInterval: 1.6 },
   // M30 Nullwake Revenant
   'stage-rail-meridian-commander-major-boss': { health: 0.33 },
@@ -80,8 +82,10 @@ export const CAMPAIGN_BOSS_PACING: Readonly<Record<string, CampaignBossPacing>> 
   'stage-gyroscope-array-commander-major-boss': { health: 0.65, timelineStretch: 1.15 },
   // M50 Umbra Needlewing
   // Umbra keeps its authored rhythm (its blackout/charge beats must not idle),
-  // so it is paced by body health and shard density only.
-  'stage-crownclaw-frontier-commander-major-boss': { health: 0.15, projectileCount: 0.6, projectileSpeed: 0.9 },
+  // so it is paced by body health and shard density only. Its corner ram is a
+  // dodgeable side sweep on phone-width arenas now, so the shard density comes
+  // back up (0.6 -> 0.9) while body health stays short.
+  'stage-crownclaw-frontier-commander-major-boss': { health: 0.15, projectileCount: 0.9 },
   // M59 Cinderjaw Siege Beetle
   'stage-hammerhead-line-route-b-cinderjaw': { health: 0.45 },
   // M60 Vesperglass Mothmother

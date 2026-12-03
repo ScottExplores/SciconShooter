@@ -142,3 +142,38 @@ export const intersectsBossCollisionMask = (
 
   return false;
 };
+
+/**
+ * Opaque footprint of a boss silhouette in sprite space: the bounding box of
+ * occupied cells, as a size and a centre offset from the sprite box centre.
+ */
+export const resolveBossCollisionMaskBodyFootprint = (
+  mask: BossCollisionMask,
+  spriteWidth: number,
+  spriteHeight: number
+) => {
+  let minColumn = Number.POSITIVE_INFINITY;
+  let maxColumn = Number.NEGATIVE_INFINITY;
+  let minRow = Number.POSITIVE_INFINITY;
+  let maxRow = Number.NEGATIVE_INFINITY;
+  for (let row = 0; row < mask.height; row += 1) {
+    for (let column = 0; column < mask.width; column += 1) {
+      if (!isOccupied(mask, column, row)) continue;
+      minColumn = Math.min(minColumn, column);
+      maxColumn = Math.max(maxColumn, column);
+      minRow = Math.min(minRow, row);
+      maxRow = Math.max(maxRow, row);
+    }
+  }
+  if (!Number.isFinite(minColumn) || mask.width <= 0 || mask.height <= 0) {
+    return { width: spriteWidth, height: spriteHeight, centerOffsetX: 0, centerOffsetY: 0 };
+  }
+  const cellWidth = spriteWidth / mask.width;
+  const cellHeight = spriteHeight / mask.height;
+  return {
+    width: (maxColumn - minColumn + 1) * cellWidth,
+    height: (maxRow - minRow + 1) * cellHeight,
+    centerOffsetX: ((minColumn + maxColumn + 1) / 2) * cellWidth - spriteWidth / 2,
+    centerOffsetY: ((minRow + maxRow + 1) / 2) * cellHeight - spriteHeight / 2
+  };
+};
