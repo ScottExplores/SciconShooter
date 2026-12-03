@@ -82,10 +82,11 @@ export const CAMPAIGN_BOSS_PACING: Readonly<Record<string, CampaignBossPacing>> 
   'stage-gyroscope-array-commander-major-boss': { health: 0.65, timelineStretch: 1.15 },
   // M50 Umbra Needlewing
   // Umbra keeps its authored rhythm (its blackout/charge beats must not idle),
-  // so it is paced by body health and shard density only. Its corner ram is a
-  // dodgeable side sweep on phone-width arenas now, so the shard density comes
-  // back up (0.6 -> 0.9) while body health stays short.
-  'stage-crownclaw-frontier-commander-major-boss': { health: 0.15, projectileCount: 0.9 },
+  // so it is paced by body health and shard density only. With the corner ram
+  // a telegraphed, dodgeable side sweep on phone-width arenas, the fight's
+  // pressure comes from a longer body and denser shards so it sits between
+  // M45 and the route-B finale. Shard density saturates near 1.4-1.6.
+  'stage-crownclaw-frontier-commander-major-boss': { health: 0.62, projectileCount: 1.6 },
   // M59 Cinderjaw Siege Beetle
   'stage-hammerhead-line-route-b-cinderjaw': { health: 0.45 },
   // M60 Vesperglass Mothmother

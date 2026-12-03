@@ -74,13 +74,49 @@ const vite = await createServer({
 });
 
 try {
-  const [{ DEFAULT_GAME_CAMPAIGN }, { GameEngine }, { EntityType }, combatLab, weaponProgression] = await Promise.all([
+  const [
+    { DEFAULT_GAME_CAMPAIGN },
+    { GameEngine },
+    { EntityType },
+    combatLab,
+    weaponProgression,
+    { resolveCampaignBossArtwork },
+    { createModularBossWeaponSocketPoseSampler }
+  ] = await Promise.all([
     vite.ssrLoadModule('/services/levelConfig.ts'),
     vite.ssrLoadModule('/services/gameLogic.ts'),
     vite.ssrLoadModule('/types.ts'),
     vite.ssrLoadModule('/director/src/combat-lab/experimentModel.ts'),
-    vite.ssrLoadModule('/services/weaponTierProgression.ts')
+    vite.ssrLoadModule('/services/weaponTierProgression.ts'),
+    vite.ssrLoadModule('/services/pixi/boss-rigs/CampaignBossArtworkRegistry.ts'),
+    vite.ssrLoadModule('/services/pixi/boss-rigs/ModularBossWeaponSocketRuntime.ts')
   ]);
+
+  // Mirror components/GameCanvas.tsx: live play always hands the engine the
+  // boss artwork (silhouette collision mask, design size, weapon sockets,
+  // projectile kinds, encounter camera). Without it the engine falls back to
+  // a placeholder-sized rectangle hitbox; Umbra became a 382x347 solid block
+  // (live: 382x239 silhouette), so this tool measured a different fight.
+  const bossArtworkOptions = (level, wave, viewport) => {
+    const artwork = resolveCampaignBossArtwork(DEFAULT_GAME_CAMPAIGN, level.id, wave.id);
+    if (!artwork) return { previewDisplayViewport: { width: viewport.width, height: viewport.height } };
+    return {
+      previewBossCollisionEventId: artwork.eventId,
+      previewBossCollisionMask: artwork.collisionMask,
+      previewBossArtworkDesignSize: artwork.modularRig?.manifest.designSize,
+      previewBossWeaponSockets: artwork.weaponSockets,
+      previewBossWeaponSocketPoseSampler: artwork.modularRig && artwork.sampleModularPose
+        ? createModularBossWeaponSocketPoseSampler(artwork.modularRig, artwork.sampleModularPose)
+        : undefined,
+      previewBossReducedMotion: false,
+      previewBossWeaponSocketEventId: artwork.eventId,
+      previewBossProjectileVisualKinds: artwork.projectileAnimations
+        ? Object.keys(artwork.projectileAnimations)
+        : undefined,
+      previewEncounterCamera: artwork.encounterCamera,
+      previewDisplayViewport: { width: viewport.width, height: viewport.height }
+    };
+  };
 
   const viewports = Object.freeze([
     Object.freeze({ id: 'mobile', width: 390, height: 844 }),
@@ -207,6 +243,14 @@ try {
       if (targetDistance < escapeRadius) {
         risk += 1900 * (1 - targetDistance / escapeRadius) ** 2;
       }
+    }
+    if (bossMotion.sweepBand && Number(engine.frameCount) <= bossMotion.sweepBand.untilFrame) {
+      // Umbra's narrow-arena side sweep outlines the exact band its body will
+      // cross, and the strip disappears as the charge begins. A player keeps
+      // the band in mind until the body has passed; remember it the same way.
+      const { top, bottom } = bossMotion.sweepBand;
+      const outside = Math.max(top - (y + playerRadius), (y - playerRadius) - bottom, 0);
+      if (outside < 24) risk += 1800 * (1 - outside / 24) ** 2;
     }
     for (const entity of engine.entities) {
       if (entity.markedForDeletion || entity.isPlayerShot) continue;
@@ -357,12 +401,35 @@ try {
       bossCenterX,
       playerCenterX
     ].map((value) => Math.round(clamp(value, width * 0.06, width * 0.94))))];
-    const yRatios = [0.68, 0.78, 0.87];
+    const currentSweepFrame = Number(engine.frameCount) || 0;
+    const sweepLane = engine.entities.find((entity) => (
+      !entity.markedForDeletion && entity.isCornerAmbushSideSweepLane
+    ));
+    if (sweepLane) {
+      bossMotion.sweepBand = {
+        top: sweepLane.y,
+        bottom: sweepLane.y + sweepLane.height,
+        // Warning frames left plus the slowed side-sweep charge (~1s).
+        untilFrame: currentSweepFrame + Math.max(0, Number(sweepLane.life) || 0) + 66
+      };
+    }
+    const activeSweepBand = bossMotion.sweepBand && currentSweepFrame <= bossMotion.sweepBand.untilFrame
+      ? bossMotion.sweepBand
+      : null;
+    // The default rows (68-87% of the arena) all fit inside one ~183px band,
+    // so a pilot limited to them could never leave it. A player simply moves
+    // above or below the outlined strip; offer those rows while it is live.
+    const yPositions = [0.68, 0.78, 0.87].map((yRatio) => Math.min(height - 82, height * yRatio));
+    if (activeSweepBand) {
+      const clearance = 40;
+      for (const y of [activeSweepBand.top - clearance, activeSweepBand.bottom + clearance]) {
+        if (y >= height * 0.3 && y <= height - 40) yPositions.push(y);
+      }
+    }
     let best = { x: playerCenterX, y: playerCenterY, score: Number.POSITIVE_INFINITY };
 
     for (const x of xCandidates) {
-      for (const yRatio of yRatios) {
-        const y = Math.min(height - 82, height * yRatio);
+      for (const y of yPositions) {
         const risk = hostileRiskAt(engine, x, y, bossMotion);
         // A main-ship shot only contributes while it overlaps the boss lane.
         // Normalizing aim cost by the whole viewport made the desktop pilot
@@ -403,7 +470,8 @@ try {
       velocityX: 0,
       hazardTargetX: null,
       hazardTargetY: null,
-      hazardUntilFrame: -1
+      hazardUntilFrame: -1,
+      sweepBand: null
     };
     // Keep the initial random stream identical across every loadout and
     // viewport for a Mission. Including the comparison axes in the seed made
@@ -419,7 +487,9 @@ try {
       initialLevelId: level.id,
       initialWaveId: wave.id,
       squadLoadout,
-      randomSeed: seed
+      randomSeed: seed,
+      ...bossArtworkOptions(level, wave, viewport),
+      preloadCanvasAssets: false
     });
     engine.init(viewport.width, viewport.height);
 
