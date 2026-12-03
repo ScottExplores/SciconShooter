@@ -96,8 +96,21 @@ test('the engine uses the side-sweep bank, re-entry and warning strip', () => {
   assert.match(renderer, /if \(lock\.sideSweep\) \{[\s\S]*cornerAmbushGuide/);
 });
 
-test('M25 keeps its cannon-first pacing and Umbra keeps its shard density', () => {
+test('M25 keeps its cannon-first pacing and Umbra sits between M45 and the finale', () => {
   const pacing = readSource('services/gameplay/bosses/campaignBossPacing.ts');
   assert.match(pacing, /'stage-prism-expanse-commander-major-boss': \{ health: 0\.4, timelineStretch: 1\.6,/);
-  assert.match(pacing, /'stage-crownclaw-frontier-commander-major-boss': \{ health: 0\.15, projectileCount: 0\.9 \}/);
+  assert.match(pacing, /'stage-crownclaw-frontier-commander-major-boss': \{ health: 0\.62, projectileCount: 1\.6 \}/);
+});
+
+test('balance tool measures the live boss hitbox and can leave a side-sweep lane', () => {
+  const tool = readSource('tools/simulate-campaign-boss-balance.mjs');
+  // Same artwork options GameCanvas passes in live play (silhouette mask etc.).
+  assert.match(tool, /resolveCampaignBossArtwork\(DEFAULT_GAME_CAMPAIGN, level\.id, wave\.id\)/);
+  assert.match(tool, /previewBossCollisionMask: artwork\.collisionMask/);
+  assert.match(tool, /\.\.\.bossArtworkOptions\(level, wave, viewport\)/);
+  // The pilot remembers the outlined band and has rows outside it.
+  assert.match(tool, /entity\.isCornerAmbushSideSweepLane/);
+  assert.match(tool, /activeSweepBand\.top - clearance, activeSweepBand\.bottom \+ clearance/);
+  const canvas = readSource('components/GameCanvas.tsx');
+  assert.match(canvas, /previewBossCollisionMask: setupBossArtwork\?\.collisionMask/);
 });
