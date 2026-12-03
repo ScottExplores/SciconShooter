@@ -1,0 +1,185 @@
+import type { BossEvent, BossTimelineConfig } from '../../../game-config/types';
+
+/**
+ * Campaign boss pacing layer.
+ *
+ * Authored boss content (campaign.json) stays the source of art, weapons,
+ * phases and attack vocabulary. This table only retunes *pressure* for the
+ * Campaign difficulty curve: body health, attack tempo, timeline spacing,
+ * projectile counts/speeds and telegraph length. It is keyed by the exact
+ * Campaign event id, so Weekly Run bosses (re-identified per stage) and lab
+ * previews are never affected.
+ *
+ * Measured by the headless bot harness (scripted dodger + PPO reference); see
+ * artifacts/campaign-balance/final-boss-matrix.json and the balance tests.
+ */
+export interface CampaignBossPacing {
+  /** Multiplies body health. */
+  readonly health?: number;
+  /** Multiplies destructible component health (armor, cannons). */
+  readonly componentHealth?: number;
+  /**
+   * Multiplies the bespoke runtime cadence (Gatekeeper Prime, Paywall).
+   * Below 1 spaces attacks out; minimum warning windows are kept.
+   */
+  readonly attackTempo?: number;
+  /** Stretches every timeline clip start, duration and repeat interval. */
+  readonly timelineStretch?: number;
+  /** Multiplies projectile counts on timeline clips. */
+  readonly projectileCount?: number;
+  /** Multiplies stream shot intervals (frames) on timeline clips. */
+  readonly shotInterval?: number;
+  /** Multiplies weapon projectile speed and timeline attack projectile speed scale. */
+  readonly projectileSpeed?: number;
+  /** Multiplies telegraph warning seconds on timeline clips. */
+  readonly warning?: number;
+}
+
+/**
+ * Campaign commanders carry their full projectile budget in campaign.json.
+ * Mission 59/60 route-B commanders use `*-route-b-*` ids rather than the
+ * `*-major-boss` suffix, which previously let the ambient Mission multiplier
+ * (~2.5x at M59/M60) inflate their damage, projectile speed and cadence.
+ */
+export const isAuthoredCampaignCommanderEventId = (eventId: unknown) => {
+  const id = String(eventId ?? '');
+  return id.endsWith('-major-boss') || /^stage-[a-z0-9-]+-route-b-[a-z0-9-]+$/.test(id);
+};
+
+export const CAMPAIGN_BOSS_ATTACK_TEMPO_MIN = 0.4;
+export const CAMPAIGN_BOSS_ATTACK_TEMPO_MAX = 1.35;
+
+export const clampBossAttackTempo = (value: unknown) => {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric) || numeric <= 0) return 1;
+  return Math.min(CAMPAIGN_BOSS_ATTACK_TEMPO_MAX, Math.max(CAMPAIGN_BOSS_ATTACK_TEMPO_MIN, numeric));
+};
+
+/**
+ * Dec 2026 difficulty-curve pass. Before it, early commanders were the
+ * hardest fights in the Campaign (the scripted pilot lost every M5-M30 run
+ * while clearing M35/M45). Values are multipliers on the authored event.
+ * M45 Gloamforge Mantis is the untouched anchor of the late curve.
+ */
+export const CAMPAIGN_BOSS_PACING: Readonly<Record<string, CampaignBossPacing>> = Object.freeze({
+  // M5 GATEKEEPER PRIME
+  'stage-bastion-protocol-major-boss': { health: 0.18, attackTempo: 0.45 },
+  // M10 Paywall Decimator
+  'stage-null-sector-major-boss': { health: 0.12, attackTempo: 0.4, projectileSpeed: 0.65 },
+  // M15 Prism Moth Broodkeeper
+  'stage-ion-citadel-major-boss': { health: 0.5, timelineStretch: 1.25, projectileCount: 0.9 },
+  // M20 Frontier Crownclaw
+  'stage-terminus-ascendant-major-boss': { health: 0.18, timelineStretch: 1.8, warning: 1.5, projectileCount: 0.5, projectileSpeed: 0.85 },
+  // M25 Helios Clawcarrier
+  'stage-prism-expanse-commander-major-boss': { health: 0.4, timelineStretch: 1.6, projectileCount: 0.5, shotInterval: 1.6 },
+  // M30 Nullwake Revenant
+  'stage-rail-meridian-commander-major-boss': { health: 0.33 },
+  // M35 Meridian Harrower
+  'stage-singularity-reach-commander-major-boss': { health: 0.8 },
+  // M40 Aurora Oculus
+  'stage-gyroscope-array-commander-major-boss': { health: 0.65, timelineStretch: 1.15 },
+  // M50 Umbra Needlewing
+  // Umbra keeps its authored rhythm (its blackout/charge beats must not idle),
+  // so it is paced by body health and shard density only.
+  'stage-crownclaw-frontier-commander-major-boss': { health: 0.15, projectileCount: 0.6, projectileSpeed: 0.9 },
+  // M59 Cinderjaw Siege Beetle
+  'stage-hammerhead-line-route-b-cinderjaw': { health: 0.45 },
+  // M60 Vesperglass Mothmother
+  'stage-crownclaw-frontier-route-b-vesperglass': { health: 0.55, timelineStretch: 1.1 }
+});
+
+let activePacingTable: Readonly<Record<string, CampaignBossPacing>> = CAMPAIGN_BOSS_PACING;
+
+/**
+ * Balance-tooling hook: lets the headless harness evaluate candidate tables
+ * through the real engine. Gameplay code never calls this.
+ */
+export const setCampaignBossPacingTableForTools = (
+  table?: Readonly<Record<string, CampaignBossPacing>>
+) => {
+  activePacingTable = table ?? CAMPAIGN_BOSS_PACING;
+};
+
+export const getCampaignBossPacing = (eventId: string) => activePacingTable[eventId];
+
+const NON_ATTACK_PRIMITIVES = new Set(['telegraph', 'effect-cue', 'camera-cue']);
+const round3 = (value: number) => Math.round(value * 1000) / 1000;
+
+const scaleTimeline = (
+  timeline: BossTimelineConfig,
+  pacing: CampaignBossPacing
+): BossTimelineConfig => {
+  const stretch = pacing.timelineStretch ?? 1;
+  const clips = timeline.clips.map((clip) => {
+    // Spacing stretches; damaging windows keep their authored length so a
+    // slower boss never holds a beam or stream on screen longer.
+    const presentation = NON_ATTACK_PRIMITIVES.has(clip.primitiveId);
+    let durationSeconds = clip.durationSeconds * (presentation ? stretch : 1);
+    let startSeconds = clip.startSeconds * stretch;
+    const parameters = clip.parameters ? { ...clip.parameters } : undefined;
+    if (parameters) {
+      if (parameters.warningSeconds !== undefined) {
+        const stretched = parameters.warningSeconds * (presentation ? stretch : 1);
+        const warned = stretched * (pacing.warning ?? 1);
+        // Longer warnings open earlier so they still end as the attack lands.
+        const added = Math.min(warned - stretched, presentation ? startSeconds : 0);
+        durationSeconds += added;
+        if (presentation) startSeconds -= added;
+        parameters.warningSeconds = round3(stretched + added);
+      }
+      if (pacing.projectileCount !== undefined && parameters.projectileCount !== undefined) {
+        parameters.projectileCount = Math.max(1, Math.round(parameters.projectileCount * pacing.projectileCount));
+      }
+      if (pacing.shotInterval !== undefined && parameters.shotIntervalFrames !== undefined) {
+        parameters.shotIntervalFrames = Math.max(1, Math.round(parameters.shotIntervalFrames * pacing.shotInterval));
+      }
+      if (pacing.projectileSpeed !== undefined && !NON_ATTACK_PRIMITIVES.has(clip.primitiveId)) {
+        parameters.projectileSpeedScale = round3((parameters.projectileSpeedScale ?? 1) * pacing.projectileSpeed);
+      }
+    }
+    return {
+      ...clip,
+      startSeconds: round3(startSeconds),
+      durationSeconds: round3(durationSeconds),
+      ...(clip.repeat ? {
+        repeat: { ...clip.repeat, intervalSeconds: round3(clip.repeat.intervalSeconds * stretch) }
+      } : {}),
+      ...(parameters ? { parameters } : {})
+    };
+  });
+  return {
+    ...timeline,
+    durationSeconds: round3(timeline.durationSeconds * stretch),
+    clips
+  };
+};
+
+/** Pure: returns a paced copy of a boss event (or the same event when untuned). */
+export const applyCampaignBossPacing = <T extends BossEvent>(
+  event: T,
+  pacing: CampaignBossPacing | undefined = getCampaignBossPacing(event.id)
+): T => {
+  if (!pacing) return event;
+  const health = pacing.health ?? 1;
+  const componentScale = pacing.componentHealth ?? health;
+  const tempo = (event as { attackTempoMultiplier?: number }).attackTempoMultiplier;
+  return {
+    ...event,
+    health: Math.max(1, Math.round(event.health * health)),
+    ...(event.componentHealth ? {
+      componentHealth: Object.fromEntries(Object.entries(event.componentHealth).map(
+        ([componentId, value]) => [componentId, Math.max(1, Math.round(Number(value) * componentScale))]
+      )) as T['componentHealth']
+    } : {}),
+    ...(pacing.attackTempo !== undefined ? {
+      attackTempoMultiplier: clampBossAttackTempo((Number(tempo) || 1) * pacing.attackTempo)
+    } : {}),
+    ...(pacing.projectileSpeed !== undefined && event.weapons ? {
+      weapons: event.weapons.map((weapon) => ({
+        ...weapon,
+        projectileSpeed: round3(weapon.projectileSpeed * (pacing.projectileSpeed ?? 1))
+      }))
+    } : {}),
+    ...(event.timeline ? { timeline: scaleTimeline(event.timeline, pacing) } : {})
+  };
+};

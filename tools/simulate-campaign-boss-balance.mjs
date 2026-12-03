@@ -2,6 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import {
+  CAMPAIGN_BOSS_BALANCE_MISSIONS,
+  computeCampaignBossBalanceSourceDigest
+} from './campaign-boss-balance-digest.mjs';
 
 const toolDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(toolDirectory, '..');
@@ -41,7 +45,7 @@ const parseListArgument = (name, fallback) => {
     : fallback;
 };
 
-const missionNumbers = parseListArgument('missions', [5, 10, 15, 20, 25, 30, 35, 40, 45, 50]);
+const missionNumbers = parseListArgument('missions', [...CAMPAIGN_BOSS_BALANCE_MISSIONS]);
 const maximumSeconds = Math.max(60, parseListArgument('max-seconds', [210])[0]);
 const jsonOnly = process.argv.includes('--json');
 const writeArtifact = process.argv.includes('--write');
@@ -80,7 +84,9 @@ try {
 
   const viewports = Object.freeze([
     Object.freeze({ id: 'mobile', width: 390, height: 844 }),
-    Object.freeze({ id: 'desktop', width: 1280, height: 720 })
+    // Desktop and landscape play inside the same phone-shaped (390x844)
+    // flight area, pillarboxed. A 720px-tall desktop window is 333x720.
+    Object.freeze({ id: 'desktop', width: 333, height: 720 })
   ].filter(({ id }) => !selectedViewportIds || selectedViewportIds.has(id)));
   const supportSets = Object.freeze([
     Object.freeze({ id: 'none', companions: Object.freeze([]) }),
@@ -605,7 +611,17 @@ try {
     };
   });
 
-  const payload = { summary, results };
+  const payload = {
+    metadata: {
+      schemaVersion: 2,
+      runtime: 'GameEngine',
+      sourceDigest: computeCampaignBossBalanceSourceDigest(repositoryRoot),
+      viewports,
+      maximumSeconds
+    },
+    summary,
+    results
+  };
   if (writeArtifact) {
     fs.mkdirSync(path.dirname(artifactPath), { recursive: true });
     fs.writeFileSync(artifactPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');

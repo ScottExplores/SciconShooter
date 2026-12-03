@@ -1,5 +1,10 @@
 
 
+import {
+  applyCampaignBossPacing,
+  clampBossAttackTempo,
+  isAuthoredCampaignCommanderEventId
+} from './gameplay/bosses/campaignBossPacing';
 import { EntityType, GamePolishSettings, PowerupType, Stats } from '../types';
 import { CombatImpactBuffer, getProjectileCombatContact } from './gameplay/CombatImpactBuffer';
 import { ASSETS, GAME_CONFIG, COLORS } from '../constants';
@@ -11921,7 +11926,7 @@ export class GameEngine {
       // 7.6 speed and 5.4-second cadence into ~2.1 damage, ~15.9 speed and a
       // ~2.6-second cadence. Preserve the explicit Campaign contract while
       // retaining legacy/sandbox difficulty scaling everywhere else.
-      const weaponDifficultyMultiplier = String(boss.sourceEventId ?? '').endsWith('-major-boss')
+      const weaponDifficultyMultiplier = isAuthoredCampaignCommanderEventId(boss.sourceEventId)
         ? 1
         : difficultyMultiplier;
       boss.projectileDamage = Math.max(0, Number(primaryWeapon.damage) * weaponDifficultyMultiplier);
@@ -14171,6 +14176,8 @@ export class GameEngine {
   }
 
   spawnBoss(configured?: RuntimeBossEvent) {
+    // Campaign difficulty-curve pacing (keyed by Campaign event id only).
+    if (configured) configured = applyCampaignBossPacing(configured);
     const difficultyMultiplier = this.getCurrentDifficultyMultiplier();
     const sizeMultiplier = clamp(Number(configured?.sizeMultiplier) || 1, 0.5, 2.5);
     const configuredBossWidth = Math.round(220 * sizeMultiplier);
@@ -14216,11 +14223,7 @@ export class GameEngine {
       boss.spriteFrames = this.resolveSpriteFrames(configured.spriteKey);
       if (configured.spriteStyle) boss.spriteStyle = { ...configured.spriteStyle };
       boss.contactDamage = Math.max(0, (Number(configured.damage) || 1) * difficultyMultiplier);
-      boss.configuredAttackTempoMultiplier = clamp(
-        Number(configured.attackTempoMultiplier) || 1,
-        1,
-        1.35
-      );
+      boss.configuredAttackTempoMultiplier = clampBossAttackTempo(configured.attackTempoMultiplier);
       boss.scoreReward = Math.max(0, Number(configured.scoreReward) || 0);
       boss.powerupDropChance = clamp(Number(configured.powerupDropChance) || 0, 0, 1);
       boss.phaseThresholds = configured.phases.map((healthPhase) => Number(healthPhase.triggerHealthRatio)).filter(Number.isFinite);
@@ -14792,9 +14795,12 @@ export class GameEngine {
    * so the patrol does not drag it.
    */
   private updateGatekeeperPrimeSweep(boss: Entity, combatFrame: number) {
-    const period = 280;
+    // A relaxed Campaign tempo (<1) spaces sweeps out and holds the warning
+    // longer; authored and faster (Archive) tempos keep the original cadence.
+    const relaxedTempo = Math.min(1, boss.configuredAttackTempoMultiplier || 1);
+    const period = Math.round(280 / relaxedTempo);
     const sweepFrame = combatFrame % period;
-    const warningFrames = 42;
+    const warningFrames = Math.round(42 / relaxedTempo);
     const travelFrames = 130;
     if (sweepFrame === 8) {
       const beam = this.spawnGatekeeperPrimeLaneBeam(boss, 0.12, true, warningFrames, 90);

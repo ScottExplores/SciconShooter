@@ -10,14 +10,22 @@ export interface GameStageProps {
   hud?: false | Omit<UIOverlayProps, 'stats'>;
   resumeCountdown?: number | null;
   className?: string;
+  /**
+   * Keep the flight area phone-shaped on every screen. Wide windows get dark
+   * side bars instead of a wider arena, so desktop and landscape players never
+   * see more of the field (or sit beside oversized bosses) than phone players.
+   */
+  lockPhoneAspect?: boolean;
 }
 
 const GameStage: React.FC<GameStageProps> = ({
   canvas,
   hud = false,
   resumeCountdown = null,
-  className = ''
-}) => (
+  className = '',
+  lockPhoneAspect = false
+}) => {
+  const stage = (
   <div className={`scicon-game-stage ${className}`.trim()}>
     <GameCanvas {...canvas} />
     {hud ? <UIOverlay {...hud} stats={canvas.stats} /> : null}
@@ -40,6 +48,10 @@ const GameStage: React.FC<GameStageProps> = ({
       </div>
     ) : null}
   </div>
-);
+  );
+  return lockPhoneAspect
+    ? <div className="scicon-game-stage-lock" data-testid="locked-playfield">{stage}</div>
+    : stage;
+};
 
 export default GameStage;

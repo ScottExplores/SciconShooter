@@ -16,7 +16,7 @@ const clamp = (value: number, minimum: number, maximum: number) => (
 );
 
 const normalizeAttackTempoMultiplier = (value: number) => (
-  clamp(Number.isFinite(value) ? value : 1, 1, 1.35)
+  clamp(Number.isFinite(value) && value > 0 ? value : 1, 0.4, 1.35)
 );
 
 const scaleFrames = (frames: number, tempoMultiplier: number, minimum: number) => (
@@ -51,9 +51,11 @@ export const resolvePaywallBossCadence = ({
   );
   const rayChargeStart = Math.round(rayCycleLength * (coreExposed ? 0.46 : 0.52));
   const rayFireFrame = Math.min(rayCycleLength - 1, rayChargeStart + rayChargeFrames);
+  // A relaxed (<1) tempo spaces rays out and lengthens the charge, but never
+  // holds the damaging ray on screen longer than authored.
   const rayLifetimeFrames = scaleFrames(
     health <= 0.35 || coreExposed ? 70 : 62,
-    tempo,
+    Math.max(1, tempo),
     42
   );
   const authoredBoltInterval = Math.max(

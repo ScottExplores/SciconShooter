@@ -8,6 +8,31 @@
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+/* Phone-shaped flight area on every screen (the same 390x844 shape as the
+   desktop phone frame).
+   Wider windows are pillarboxed so nobody gets a wider arena. */
+.scicon-game-stage-lock {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #020617;
+  container-type: size;
+}
+
+.scicon-game-stage-lock > .scicon-game-stage {
+  flex: 0 0 auto;
+  width: min(100%, calc(100vh * 390 / 844));
+}
+
+@supports (width: 1cqh) {
+  .scicon-game-stage-lock > .scicon-game-stage {
+    width: min(100%, calc(100cqh * 390 / 844));
+  }
+}
+
 .scicon-game-stage .arcade-font {
   font-family: Orbitron, Inter, ui-sans-serif, system-ui, sans-serif;
 }
