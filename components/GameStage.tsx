@@ -2,6 +2,7 @@ import React from 'react';
 import GameCanvas, { type GameCanvasProps } from './GameCanvas';
 import UIOverlay, { type UIOverlayProps } from './UIOverlay';
 import './game-stage.css';
+import { getLockedHudScale } from './lockedHudScale';
 
 export { preloadGameplayAssets } from './GameCanvas';
 
@@ -25,8 +26,23 @@ const GameStage: React.FC<GameStageProps> = ({
   className = '',
   lockPhoneAspect = false
 }) => {
+  const stageRef = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const node = stageRef.current;
+    if (!lockPhoneAspect || !node) return undefined;
+    const apply = () => {
+      const width = node.clientWidth;
+      if (width > 0) node.style.setProperty('--scicon-hud-scale', String(getLockedHudScale(width)));
+    };
+    apply();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(apply);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [lockPhoneAspect]);
+  const stageClassName = `scicon-game-stage${lockPhoneAspect ? ' scicon-game-stage--locked' : ''} ${className}`.trim();
   const stage = (
-  <div className={`scicon-game-stage ${className}`.trim()}>
+  <div ref={stageRef} className={stageClassName}>
     <GameCanvas {...canvas} />
     {hud ? <UIOverlay {...hud} stats={canvas.stats} /> : null}
     {resumeCountdown !== null ? (
