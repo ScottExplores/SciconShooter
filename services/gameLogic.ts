@@ -89,6 +89,7 @@ import {
   findSalvageTarget,
   findInterceptTarget,
   getInterceptorCooldown,
+  getInterceptorRadius,
   SQUAD_COMPANION_DISPLAY_SCALE
 } from './supportUtility';
 import {
@@ -1949,6 +1950,8 @@ export interface SquadCompanionVisual {
   /** Frames remaining on the muzzle flash that marks a real shot. */
   muzzleFlash: number;
   accent: string;
+  /** Axiom Orbiter guard radius, so the ready ring matches the real catch range. */
+  utilityRadius?: number;
 }
 
 type ActiveSquadCompanion = RuntimeSquadCompanion & {
@@ -7626,7 +7629,8 @@ export class GameEngine {
       utilityActive: companion.utilityActive ?? false,
       bank,
       muzzleFlash: companion.muzzleFlash ?? 0,
-      accent: companion.projectileColor
+      accent: companion.projectileColor,
+      utilityRadius: companion.id === 'axiom-orbiter' ? getInterceptorRadius(companion.level) : undefined
     }));
   }
 
@@ -7717,6 +7721,19 @@ export class GameEngine {
           companion.utilityActive = false;
           this.spawnRingEffect(companion.x, companion.y, '#93c5fd');
           this.spawnBurst(companion.x, companion.y, '#93c5fd', 4, 2, 2);
+          // Presentation only: the existing impact frames flash on the caught bullet.
+          this.combatImpacts.record({
+            frame: this.frameCount,
+            x: intercepted.x + intercepted.width / 2,
+            y: intercepted.y + intercepted.height / 2,
+            color: '#93c5fd',
+            size: 22,
+            vx: 0,
+            vy: 0,
+            targetId: intercepted.id,
+            projectileId: intercepted.id,
+            boss: false
+          });
         }
       }
       companion.entryProgress = Math.min(1, companion.entryProgress + 0.045);

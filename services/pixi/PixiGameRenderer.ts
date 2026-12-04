@@ -44,8 +44,12 @@ import {
   getPlayerEnergyBoltPresentation,
   getPlayerWeaponVisualFamily,
   researchChargeArtPointsLeft,
-  researchPrimaryArtPointsDown
+  researchPrimaryArtPointsDown,
+  getSupportShotFrame,
+  getSupportShotLook,
+  SUPPORT_SHOT_FRAME_URLS
 } from '../playerWeaponVisuals';
+import { getFireRateTier } from '../weaponTierProgression';
 import { getPlayerPrimaryPulseLayout } from '../playerPrimaryBurst';
 import { RESEARCH_IMPACT_ALL_FRAME_URLS, SHIP_ABILITY_FRAME_URLS } from '../shipAbilityService';
 import { MINI_SHIP_CATALOG } from '../squadProgression';
@@ -1035,6 +1039,7 @@ export const PIXI_GAMEPLAY_STARTUP_TEXTURE_URLS = Object.freeze([
   ...ASSETS.PIXI_EXPLOSION_FRAMES,
   ...ASSETS.PIXI_BOSS_DAMAGE_EXPLOSION_FRAMES,
   ...PLAYER_WEAPON_FRAME_URLS,
+  ...SUPPORT_SHOT_FRAME_URLS,
   ...SHIP_ABILITY_FRAME_URLS,
   ASSETS.POWERUP_MAX_SHOT_AURA,
   ...ASSETS.POWERUP_MAX_SHOT_AURA_FRAMES,
@@ -3597,20 +3602,34 @@ export class PixiGameRenderer {
     }
     if (playerShot && entity.squadAbilityKind) {
       const kind = entity.squadAbilityKind;
-      const family = kind === 'homing-missile' || kind === 'heavy-cannon' ? 'btc'
-        : kind === 'prism-fan' || kind === 'nova-volley' || kind === 'piercing-laser' ? 'eth'
-        : kind === 'spread-cycle' || kind === 'coin-magnet' || kind === 'targeting-laser' ? 'bio'
-        : 'research';
-      const frame = getPlayerWeaponFrames('pulse', entity.weaponVisualLevel, family)[0];
-      this.setTexture(view, frame);
-      view.sprite.tint = '#ffffff';
+      // Each support ship has its own fixed frame from the weapon-fx pack, so
+      // no two supports (and never the main gun's research family) look alike.
+      const look = getSupportShotLook(kind);
+      const family = look.family;
+      this.setTexture(view, getSupportShotFrame(look));
+      view.sprite.tint = look.tint ?? '#ffffff';
       view.sprite.alpha = 0.95;
-      view.sprite.width = Math.max(30, entity.width * 3.1);
-      view.sprite.height = Math.max(38, entity.height * 2.05);
+      // Late-game main volleys grow into a wide column; grow support shots
+      // with the main fire-rate tier (about M30 onward) so they stay visible.
+      const mainTier = getFireRateTier(engine.stats.upgrades.fireRate || 0);
+      const lateScale = 1 + Math.min(0.4, Math.max(0, mainTier - 3) * 0.1);
+      view.sprite.width = Math.max(30, entity.width * 3.1) * lateScale;
+      view.sprite.height = Math.max(38, entity.height * 2.05) * lateScale * (look.stretch ?? 1);
       view.root.rotation = Math.atan2(entity.vy, entity.vx) + Math.PI / 2;
       if (researchPrimaryArtPointsDown(family)) {
         view.sprite.anchor.set(0.5, 0.84);
         view.sprite.scale.y = -Math.abs(view.sprite.scale.y);
+      }
+      if (family === 'btc') {
+        // Gold rounds vanish against beige/orange bosses: same dark backing as
+        // the orb-readability pass.
+        view.aura.ellipse(0, 0, Math.max(10, view.sprite.width * 0.42), Math.max(14, view.sprite.height * 0.46))
+          .fill({ color: '#0b1020', alpha: 0.5 });
+      }
+      if (kind === 'targeting-laser') {
+        // Faint sight line ahead of each Kite round: reads as a targeting laser.
+        view.trail.rect(-0.6, -view.sprite.height * 0.5 - 46, 1.2, 40)
+          .fill({ color: look.tint ?? color, alpha: 0.38 });
       }
       const speed = Math.max(1, Math.hypot(entity.vx, entity.vy));
       const length = clamp(speed * 4.2, 18, 52);
@@ -7364,6 +7383,12 @@ export class PixiGameRenderer {
           // A small forward shield arc reads as defense, not another gun.
           this.gunPodUtility.arc(companion.x, companion.y, companion.width * 0.6, Math.PI * 1.1, Math.PI * 1.9)
             .stroke({ color, width: 2, alpha: 0.72 });
+          // The ready guard ring is drawn at the real catch radius.
+          if (companion.utilityRadius) {
+            const pulse = 0.22 + Math.sin(engine.frameCount * 0.12) * 0.06;
+            this.gunPodUtility.circle(companion.x, companion.y, companion.utilityRadius)
+              .stroke({ color, width: 1.5, alpha: pulse });
+          }
         } else {
           for (let spark = 0; spark < 3; spark++) {
             const offset = ((engine.frameCount / 3 + spark * 5) % 18);
