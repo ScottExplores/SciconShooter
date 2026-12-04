@@ -111,7 +111,7 @@ test('Pixi preloads and animates all ship ability sprite sequences', () => {
 test('boss cannon components use seven percent health and hull pressure increases attacks', () => {
   const engine = read('services/gameLogic.ts');
 
-  assert.match(engine, /BOSS_CANNON_HEALTH_RATIO = 0\.07/);
+  assert.match(engine, /BOSS_CANNON_HEALTH_RATIO = 0\.2/);
   assert.match(engine, /Math\.round\(Math\.max\(1, boss\.maxHp\) \* healthRatio\)/);
   assert.match(engine, /hullPressureMultiplier/);
   assert.match(engine, /const pressure = 1 - healthRatio/);

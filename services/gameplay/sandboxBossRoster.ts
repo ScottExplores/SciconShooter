@@ -4902,8 +4902,8 @@ const definitions = deepFreeze([
       spriteKey: 'CAMPAIGN_BOSS_TRIBUNAL_DREADNOUGHT',
       health: 8_000,
       componentHealth: {
-        'left-cannon': 2_000,
-        'right-cannon': 2_000
+        'left-cannon': 1_600,
+        'right-cannon': 1_600
       },
       shieldCount: 0,
       speed: 1.35,
@@ -4961,8 +4961,8 @@ const definitions = deepFreeze([
       spriteKey: 'CAMPAIGN_BOSS_TRIBUNAL_DREADNOUGHT',
       health: 7_200,
       componentHealth: {
-        'left-cannon': 1_800,
-        'right-cannon': 1_800
+        'left-cannon': 1_440,
+        'right-cannon': 1_440
       },
       shieldCount: 0,
       speed: 0.74,

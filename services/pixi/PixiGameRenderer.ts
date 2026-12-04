@@ -6041,9 +6041,6 @@ export class PixiGameRenderer {
             side === 'left' ? -1 : 1
           );
         }
-        this.phaseText.text = `${component.label} SEVERED`;
-        this.phaseText.style.fill = '#fb923c';
-        this.phaseTextUntilFrame = engine.frameCount + 88;
       }
     }
     this.seenBossComponents.set(entity.id, nextState);

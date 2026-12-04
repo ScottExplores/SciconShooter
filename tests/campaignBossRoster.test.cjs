@@ -132,13 +132,13 @@ test('promoted Test Bosses keep their exact authored timelines and Mission-scale
   assert.equal(prism.componentMode, 'hull-only');
   assert.equal(prism.timeline.clips.length, 41);
   assert.deepEqual(frontier.componentHealth, {
-    'left-cannon': 400,
-    'right-cannon': 400
+    'left-cannon': 320,
+    'right-cannon': 320
   });
   assert.equal(frontier.timeline.clips.length, 52);
   assert.deepEqual(helios.componentHealth, {
-    'left-cannon': 600,
-    'right-cannon': 600
+    'left-cannon': 470,
+    'right-cannon': 470
   });
   assert.equal(helios.timeline.clips.length, 78);
   assert.equal(nullwake.componentMode, 'hull-only');
@@ -191,15 +191,15 @@ test('authored Campaign hull health remains monotonic after the Revenant promoti
   }
 });
 
-test('M05 Gatekeeper Prime starts at 500 hull health with two 33-percent cannons', () => {
+test('M05 Gatekeeper Prime starts at 500 hull health with two 20-percent cannons', () => {
   const { event } = getBossSlot(5);
 
   assert.equal(event.bossId, 'gatekeeper-prime');
   assert.equal(event.health, 500);
   assert.deepEqual(event.componentHealth, {
-    'left-cannon': 165,
-    'right-cannon': 165
+    'left-cannon': 100,
+    'right-cannon': 100
   });
-  assert.equal(event.componentHealth['left-cannon'] / event.health, 0.33);
-  assert.equal(event.componentHealth['right-cannon'] / event.health, 0.33);
+  assert.equal(event.componentHealth['left-cannon'] / event.health, 0.2);
+  assert.equal(event.componentHealth['right-cannon'] / event.health, 0.2);
 });

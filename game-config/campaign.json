@@ -5138,8 +5138,8 @@
               "warningSeconds": 1.5,
               "health": 500,
               "componentHealth": {
-                "left-cannon": 165,
-                "right-cannon": 165
+                "left-cannon": 100,
+                "right-cannon": 100
               },
               "speed": 2.12,
               "damage": 1,
@@ -16139,8 +16139,8 @@
               "bossId": "frontier-crownclaw",
               "rigId": "crown-claw",
               "componentHealth": {
-                "left-cannon": 400,
-                "right-cannon": 400
+                "left-cannon": 320,
+                "right-cannon": 320
               },
               "spriteKey": "CAMPAIGN_BOSS_FRONTIER_CROWNCLAW",
               "positionId": "center-top",
@@ -20766,8 +20766,8 @@
               "bossId": "helios-clawcarrier",
               "rigId": "crown-claw",
               "componentHealth": {
-                "left-cannon": 600,
-                "right-cannon": 600
+                "left-cannon": 470,
+                "right-cannon": 470
               },
               "spriteKey": "CAMPAIGN_BOSS_HELIOS_CLAWCARRIER",
               "positionId": "center-top",

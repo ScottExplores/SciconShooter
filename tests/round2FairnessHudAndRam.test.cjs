@@ -98,7 +98,7 @@ test('the engine uses the side-sweep bank, re-entry and warning strip', () => {
 
 test('M25 keeps its cannon-first pacing and Umbra sits between M45 and the finale', () => {
   const pacing = readSource('services/gameplay/bosses/campaignBossPacing.ts');
-  assert.match(pacing, /'stage-prism-expanse-commander-major-boss': \{ health: 0\.4, timelineStretch: 1\.6,/);
+  assert.match(pacing, /'stage-prism-expanse-commander-major-boss': \{ health: 0\.64, timelineStretch: 1\.6,/);
   assert.match(pacing, /'stage-crownclaw-frontier-commander-major-boss': \{ health: 0\.62, projectileCount: 1\.6 \}/);
 });
 

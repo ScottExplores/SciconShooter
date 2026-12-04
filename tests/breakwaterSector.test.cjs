@@ -115,7 +115,7 @@ test('salvage lightens pressure before existing checkpoint bosses without changi
   assert.deepEqual(encounters.map(({ event }) => event.bossId), ['bottleneck-drone', 'paywall-wall', 'gatekeeper-prime']);
   assert.deepEqual(encounters.map(({ event }) => event.health), [111, 128, 500]);
   assert.deepEqual(encounters.map(({ event }) => event.scoreReward), [2040, 2600, 1010]);
-  assert.deepEqual(encounters.at(-1).event.componentHealth, { 'left-cannon': 165, 'right-cannon': 165 });
+  assert.deepEqual(encounters.at(-1).event.componentHealth, { 'left-cannon': 100, 'right-cannon': 100 });
   assert.equal(encounters.at(-1).wave.completionRule, 'boss-defeat');
   for (const { wave, event } of encounters.slice(0, 2)) {
     assert.equal(event.blocksWaveClock, true);

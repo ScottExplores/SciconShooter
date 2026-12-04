@@ -1648,8 +1648,12 @@ const BOSS_COMPONENT_DURABILITY: Readonly<Record<BossRigId, Readonly<Partial<Rec
   'paywall-siege': Object.freeze({ 'left-cannon': 7, 'right-cannon': 7, helmet: 7 }),
   'crown-claw': Object.freeze({ 'left-cannon': 8, 'right-cannon': 8 })
 });
-const BOSS_CANNON_HEALTH_RATIO = 0.07;
+// Each cannon holds 20% of the boss's health. Hits on a cannon also count
+// fully against the boss (see damageBossComponent), so the first cannon
+// breaks after roughly a quarter to a third of the bar.
+const BOSS_CANNON_HEALTH_RATIO = 0.2;
 const BOSS_HELMET_HEALTH_RATIO = 0.18;
+const isBossCannonComponentId = (id: string) => id === 'left-cannon' || id === 'right-cannon';
 export const BOSS_CANNON_SCALE = 1.6;
 export const CROWNCLAW_ARM_SCALE = 1.42;
 export const BOSS_CANNON_HITBOX_SCALE = 1.12;
@@ -6467,7 +6471,7 @@ export class GameEngine {
     if (!boss || !component || component.destroyed) return false;
     this.previewInvincibleBossComponents.delete(component);
     component.hp = Math.max(1, component.hp);
-    this.damageBossComponent(boss, component, component.hp + component.maxHp + 1);
+    this.damageBossComponent(boss, component, component.hp + component.maxHp + 1, { linkHull: false });
     return component.destroyed;
   }
 
@@ -13998,7 +14002,7 @@ export class GameEngine {
     boss.bossDecayStage = healthRatio <= 0.18 ? 4 : healthRatio <= 0.4 ? 3 : healthRatio <= 0.64 ? 2 : healthRatio <= 0.82 ? 1 : 0;
   }
 
-  damageBossComponent(boss: Entity, component: BossComponentState, damage: number) {
+  damageBossComponent(boss: Entity, component: BossComponentState, damage: number, options: { linkHull?: boolean } = {}) {
     if (!this.isBossCombatInteractive(boss)) return;
     if (boss.bossRigId === 'paywall-siege' && component.id === 'helmet') {
       // Paywall's helmet is hull-linked presentation armor, not a separate
@@ -14016,6 +14020,15 @@ export class GameEngine {
       BOSS_COMPONENT_WEAK_POINT_MULTIPLIER
     );
     if (!damageResult.applied) return;
+    if (
+      options.linkHull !== false
+      && isBossCannonComponentId(component.id)
+      && !this.isAbyssalOctarch(boss)
+    ) {
+      // A cannon is part of the boss: every point it absorbs also comes off
+      // the boss bar. Only the damage the cannon actually took is linked.
+      this.damageBossHull(boss, damageResult.previousHealth - damageResult.remainingHealth);
+    }
     this.pulseBossComponentFlash(component);
     if (this.telemetrySink && this.telemetrySessionActive) {
       this.telemetrySink.record({
@@ -14057,21 +14070,10 @@ export class GameEngine {
         component.id === 'helmet' ? 1.35 : 1.1,
         true
       );
-      const label = component.id === 'helmet'
-        ? 'CORE EXPOSED'
-        : this.isAbyssalOctarch(boss)
-          ? `${component.label} SEVERED`
-        : boss.bossRigId === 'crown-claw'
-          ? `${component.label} SEVERED`
-          : `${component.label} DISABLED`;
-      if (!this.isSandboxPrismMoth(boss)) {
-        this.spawnFloatingText(
-          impactX,
-          impactY,
-          label,
-          component.id === 'helmet' ? '#fef08a' : '#fb7185',
-          17
-        );
+      // Only the helmet announces itself; a broken cannon or tentacle reads
+      // from the burst, shake and the part leaving the sprite.
+      if (component.id === 'helmet' && !this.isSandboxPrismMoth(boss)) {
+        this.spawnFloatingText(impactX, impactY, 'CORE EXPOSED', '#fef08a', 17);
       }
       this.spawnBurst(impactX, impactY, '#ffffff', 18, 5.2, 5);
       this.addShake(component.id === 'helmet' ? 5 : 3.5);
