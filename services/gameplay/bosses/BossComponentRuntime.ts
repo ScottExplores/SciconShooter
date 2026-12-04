@@ -16,7 +16,7 @@ export type BossComponentDamageResult = Readonly<{
   destroyedNow: boolean;
 }>;
 
-export const PAYWALL_HELMET_DETACH_HEALTH_RATIO = 0.9;
+export const PAYWALL_HELMET_DETACH_HEALTH_RATIO = 0.7;
 
 export const isBossComponentTargetable = (
   component: BossComponentLifecycleState
@@ -77,7 +77,7 @@ export const isBossHullProtectedByComponents = (
  *
  * The helmet remains a component so collision and the Pixi detached-part
  * presentation can use its authored geometry, but it never owns a separate
- * damage budget. The first hull update at or below 90% marks it destroyed;
+ * damage budget. The first hull update at or below 70% marks it destroyed;
  * subsequent updates are no-ops so the detached sprite can only be emitted
  * once by the renderer's component transition tracking.
  */

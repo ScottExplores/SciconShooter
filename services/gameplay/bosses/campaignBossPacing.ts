@@ -62,18 +62,21 @@ export const clampBossAttackTempo = (value: unknown) => {
  * M45 Gloamforge Mantis is the untouched anchor of the late curve.
  */
 export const CAMPAIGN_BOSS_PACING: Readonly<Record<string, CampaignBossPacing>> = Object.freeze({
+  // M5/M10/M20/M25 carry cannons. Every cannon hit also comes off the boss
+  // bar (20% of boss health per cannon), so their hulls were raised to keep
+  // fight length; M10 also fires faster so it is not easier than before.
   // M5 GATEKEEPER PRIME
-  'stage-bastion-protocol-major-boss': { health: 0.18, attackTempo: 0.45 },
+  'stage-bastion-protocol-major-boss': { health: 0.27, attackTempo: 0.45 },
   // M10 Paywall Decimator
-  'stage-null-sector-major-boss': { health: 0.12, attackTempo: 0.4, projectileSpeed: 0.65 },
+  'stage-null-sector-major-boss': { health: 0.14, attackTempo: 0.5, projectileSpeed: 0.75 },
   // M15 Prism Moth Broodkeeper
   'stage-ion-citadel-major-boss': { health: 0.5, timelineStretch: 1.25, projectileCount: 0.9 },
   // M20 Frontier Crownclaw
-  'stage-terminus-ascendant-major-boss': { health: 0.18, timelineStretch: 1.8, warning: 1.5, projectileCount: 0.5, projectileSpeed: 0.85 },
-  // M25 Helios Clawcarrier. Its two cannons soak shots before the hull by
-  // design, so the health bar holds near full for the cannon stage and then
-  // drains. Lighter cannons were tried and knocked M25 off the curve both ways.
-  'stage-prism-expanse-commander-major-boss': { health: 0.4, timelineStretch: 1.6, projectileCount: 0.5, shotInterval: 1.6 },
+  'stage-terminus-ascendant-major-boss': { health: 0.27, timelineStretch: 1.8, warning: 1.5, projectileCount: 0.5, projectileSpeed: 0.85 },
+  // M25 Helios Clawcarrier. Cannon hits also count against the boss bar, so
+  // the hull carries more health and the cannons fire a little more often to
+  // keep the fight as long and as hard as before.
+  'stage-prism-expanse-commander-major-boss': { health: 0.64, timelineStretch: 1.6, projectileCount: 0.7, shotInterval: 1.3 },
   // M30 Nullwake Revenant
   'stage-rail-meridian-commander-major-boss': { health: 0.33 },
   // M35 Meridian Harrower
