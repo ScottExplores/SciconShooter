@@ -229,7 +229,8 @@ export const resolveGatekeeperPrimePhase = (
       railPulseFrames: GATEKEEPER_PRIME_SIGNATURE_VOLLEY_FRAMES
     });
   }
-  if (health <= 0.64) {
+  // Mid-fight change at half health: wider patrol plus the crossing sweep.
+  if (health <= 0.5) {
     return Object.freeze({
       id: 'prime-pressure',
       index: 1,

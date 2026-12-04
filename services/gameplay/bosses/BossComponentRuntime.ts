@@ -16,7 +16,7 @@ export type BossComponentDamageResult = Readonly<{
   destroyedNow: boolean;
 }>;
 
-export const PAYWALL_HELMET_DETACH_HEALTH_RATIO = 0.7;
+export const PAYWALL_HELMET_DETACH_HEALTH_RATIO = 0.5;
 
 export const isBossComponentTargetable = (
   component: BossComponentLifecycleState

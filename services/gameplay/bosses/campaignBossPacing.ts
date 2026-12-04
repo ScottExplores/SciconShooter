@@ -64,11 +64,13 @@ export const clampBossAttackTempo = (value: unknown) => {
 export const CAMPAIGN_BOSS_PACING: Readonly<Record<string, CampaignBossPacing>> = Object.freeze({
   // M5/M10/M20/M25 carry cannons. Every cannon hit also comes off the boss
   // bar (20% of boss health per cannon), so their hulls were raised to keep
-  // fight length; M10 also fires faster so it is not easier than before.
+  // fight length. M5 and M10 run about 25-35s with a half-health change
+  // (Gatekeeper's sweep phase, Paywall's helmet pop), so their attacks are
+  // spaced out to keep the same difficulty over the longer fight.
   // M5 GATEKEEPER PRIME
-  'stage-bastion-protocol-major-boss': { health: 0.27, attackTempo: 0.45 },
+  'stage-bastion-protocol-major-boss': { health: 0.39, attackTempo: 0.4, projectileCount: 0.75, projectileSpeed: 0.9 },
   // M10 Paywall Decimator
-  'stage-null-sector-major-boss': { health: 0.14, attackTempo: 0.5, projectileSpeed: 0.75 },
+  'stage-null-sector-major-boss': { health: 0.25, attackTempo: 0.4, projectileSpeed: 0.62 },
   // M15 Prism Moth Broodkeeper
   'stage-ion-citadel-major-boss': { health: 0.5, timelineStretch: 1.25, projectileCount: 0.9 },
   // M20 Frontier Crownclaw
