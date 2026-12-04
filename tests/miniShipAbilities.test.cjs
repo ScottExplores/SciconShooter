@@ -97,8 +97,11 @@ test('the game engine gives every catalog role a real combat branch', () => {
   assert.match(homingSource, /Math\.atan2/);
 
   assert.match(rendererSource, /entity\.squadAbilityKind/);
+  // Each ability's shot look lives in the shared support-shot table the renderer reads.
+  assert.match(rendererSource, /getSupportShotLook\(kind\)/);
+  const visualsSource = fs.readFileSync(path.join(__dirname, '..', 'services', 'playerWeaponVisuals.ts'), 'utf8');
   ['homing-missile', 'piercing-laser', 'coin-magnet', 'heavy-cannon'].forEach((ability) => {
-    assert.match(rendererSource, new RegExp(`['\"]${ability}['\"]`));
+    assert.match(visualsSource, new RegExp(`['\"]${ability}['\"]`));
   });
 });
 
