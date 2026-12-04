@@ -3,7 +3,7 @@ const clampMiniShipLevel = (level: number) => Math.max(1, Math.min(5, Math.floor
 /** Every level improves damage, with an extra capstone bump at level five. */
 export const getMiniShipDamageMultiplier = (level: number) => {
   const safeLevel = clampMiniShipLevel(level);
-  return 1 + ((safeLevel - 1) * 0.22) + (safeLevel >= 5 ? 0.12 : 0);
+  return 1 + ((safeLevel - 1) * 0.30) + (safeLevel >= 5 ? 0.12 : 0);
 };
 
 /** Cadence improves at every level while retaining a safe mobile-friendly floor. */
