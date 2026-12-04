@@ -1654,6 +1654,8 @@ const BOSS_COMPONENT_DURABILITY: Readonly<Record<BossRigId, Readonly<Partial<Rec
 const BOSS_CANNON_HEALTH_RATIO = 0.2;
 const BOSS_HELMET_HEALTH_RATIO = 0.18;
 const isBossCannonComponentId = (id: string) => id === 'left-cannon' || id === 'right-cannon';
+// A broken cannon runs the game at half speed for this many frames.
+const BOSS_CANNON_BREAK_SLOW_MOTION_FRAMES = 30;
 export const BOSS_CANNON_SCALE = 1.6;
 export const CROWNCLAW_ARM_SCALE = 1.42;
 export const BOSS_CANNON_HITBOX_SCALE = 1.12;
@@ -2655,6 +2657,7 @@ export class GameEngine {
   /** Follow-up shakes and flashes after a boss death. Presentation only. */
   bossDeathSpectacleFrames: number = 0;
   hitStopFrames: number = 0;
+  slowMotionFrames: number = 0;
   coinCombo: number = 0;
   coinComboTimer: number = 0;
   lastShotFrame: number = -999;
@@ -5058,6 +5061,7 @@ export class GameEngine {
     this.shakeY = 0;
     this.flashAlpha = 0;
     this.hitStopFrames = 0;
+    this.slowMotionFrames = 0;
     this.lastPrimaryImpactShakeFrame = -999;
     this.bioBeamCanvasVisualStartFrame = -1;
     this.playerVel = { x: 0, y: 0 };
@@ -5665,6 +5669,7 @@ export class GameEngine {
     this.deathSequenceFrames = 0;
     this.deathSequenceStartedAtMs = 0;
     this.hitStopFrames = 0;
+    this.slowMotionFrames = 0;
     this.gameActive = false;
   }
 
@@ -5767,6 +5772,7 @@ export class GameEngine {
     this.shakeY = 0;
     this.flashAlpha = 0;
     this.hitStopFrames = 0;
+    this.slowMotionFrames = 0;
     this.coinCombo = 0;
     this.coinComboTimer = 0;
     this.lastShotFrame = -999;
@@ -7086,6 +7092,17 @@ export class GameEngine {
       this.hitStopFrames--;
       this.updatePassiveEntities();
       return;
+    }
+
+    if (this.slowMotionFrames > 0) {
+      // Brief half-speed beat after a cannon breaks: every other frame only
+      // the passive layer (effects, stars) moves.
+      this.slowMotionFrames--;
+      if (this.slowMotionFrames % 2 === 1) {
+        for (const shot of this.pendingPlayerShots) if (shot.hullPulse) shot.fireFrame++;
+        this.updatePassiveEntities();
+        return;
+      }
     }
 
     if (this.deathSequenceFrames > 0) {
@@ -14078,6 +14095,9 @@ export class GameEngine {
       this.spawnBurst(impactX, impactY, '#ffffff', 18, 5.2, 5);
       this.addShake(component.id === 'helmet' ? 5 : 3.5);
       this.addHitStop(component.id === 'helmet' ? 9 : 6);
+      if (isBossCannonComponentId(component.id) && !this.isAbyssalOctarch(boss)) {
+        this.slowMotionFrames = Math.max(this.slowMotionFrames, BOSS_CANNON_BREAK_SLOW_MOTION_FRAMES);
+      }
       this.playSound('explode', component.id === 'helmet' ? 1.55 : 1.3, {
         pitchJitter: 0.08,
         pitchOffset: component.id === 'helmet' ? -0.14 : -0.06
