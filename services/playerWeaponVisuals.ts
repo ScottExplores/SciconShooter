@@ -132,6 +132,41 @@ export const PLAYER_WEAPON_FRAME_URLS = Object.freeze([
   ...PLAYER_WEAPON_VISUALS.btc.flat()
 ]);
 
+/**
+ * Support-ship shots: each mini-ship gets its own full-grown frame (frame-4)
+ * from Scott's weapon-fx pack, so no two supports, and never the main gun,
+ * share a silhouette.
+ */
+export interface SupportShotLook {
+  family: 'bio' | 'eth' | 'btc';
+  row: number;
+  tint?: string;
+  stretch?: number;
+}
+export const SUPPORT_SHOT_LOOKS: Readonly<Record<string, SupportShotLook>> = Object.freeze({
+  'pulse-cannon': { family: 'bio', row: 1 },                     // Citation Dart: thin needle
+  'spread-cycle': { family: 'bio', row: 3, tint: '#a7f3d0' },    // Helix Wasp: mint saber
+  'piercing-laser': { family: 'eth', row: 6, stretch: 1.25 },    // Photon Manta: winged crystal lance
+  'coin-magnet': { family: 'btc', row: 0 },                      // Quorum Crab: coin
+  'twin-burst': { family: 'btc', row: 4 },                       // Axiom Orbiter: coin-stack flare
+  'homing-missile': { family: 'btc', row: 2 },                   // Archive Beetle: coin rocket
+  'targeting-laser': { family: 'bio', row: 5, tint: '#5eead4' }, // Beacon Kite: sparkle lance
+  'prism-fan': { family: 'eth', row: 0, tint: '#f0abfc' },       // Prism Skimmer: pink diamond gem
+  'heavy-cannon': { family: 'btc', row: 6 },                     // Ledger Hammer: siege rocket
+  'nova-volley': { family: 'eth', row: 4, tint: '#93c5fd' }       // Nebula Tern: blue winged spear
+});
+export const getSupportShotLook = (ability: string): SupportShotLook => (
+  SUPPORT_SHOT_LOOKS[ability] ?? SUPPORT_SHOT_LOOKS['pulse-cannon']
+);
+/** The last launch frame is the full-grown projectile. */
+const SUPPORT_SHOT_FLIGHT_FRAME = 4;
+export const getSupportShotFrame = (look: SupportShotLook) => (
+  `${PLAYER_WEAPON_FX_ROOT}/${look.family}/level-${look.row}/frame-${SUPPORT_SHOT_FLIGHT_FRAME}.png`
+);
+export const SUPPORT_SHOT_FRAME_URLS = Object.freeze(
+  Object.values(SUPPORT_SHOT_LOOKS).map(getSupportShotFrame)
+);
+
 export const PLAYER_WEAPON_LAUNCH_TICKS_PER_FRAME = 2;
 
 export const getPlayerWeaponLaunchFrameIndex = (ageFrames: number, frameCount: number) => {
