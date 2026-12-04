@@ -2035,6 +2035,9 @@ export class PixiGameRenderer {
     this.warningShade.visible = false;
     this.warningFrame.visible = false;
     this.phaseText.visible = false;
+    // Centred on its position so boss phase callouts are never cut off at
+    // the right edge of a portrait screen.
+    this.phaseText.anchor.set(0.5);
     this.flashOverlay.visible = false;
     this.maxShotScreenGlow.visible = false;
 

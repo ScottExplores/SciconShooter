@@ -100,7 +100,7 @@ test('Gatekeeper Prime patrol stays bounded in the upper arena without player tr
 test('Gatekeeper Prime phases deepen gradually and each attack returns to baseline', () => {
   const phases = [
     gatekeeper.resolveGatekeeperPrimePhase(1),
-    gatekeeper.resolveGatekeeperPrimePhase(0.64),
+    gatekeeper.resolveGatekeeperPrimePhase(0.5),
     gatekeeper.resolveGatekeeperPrimePhase(0.32)
   ];
   assert.deepEqual(

@@ -21,6 +21,6 @@ test('cannon breaks no longer pop DISABLED or SEVERED words', () => {
   assert.doesNotMatch(read('services/pixi/PixiGameRenderer.ts'), /SEVERED/);
 });
 
-test('paywall helmet pops later, at 70% boss health', () => {
-  assert.match(read('services/gameplay/bosses/BossComponentRuntime.ts'), /PAYWALL_HELMET_DETACH_HEALTH_RATIO = 0\.7/);
+test('paywall helmet pops at the mid-fight point, 50% boss health', () => {
+  assert.match(read('services/gameplay/bosses/BossComponentRuntime.ts'), /PAYWALL_HELMET_DETACH_HEALTH_RATIO = 0\.5/);
 });

@@ -14750,6 +14750,14 @@ export class GameEngine {
         transition.maxLife = transition.life;
         transition.bossOwnerId = boss.id;
         this.entities.push(transition);
+        if (sample.phase.index === 1) {
+          // Half-health beat: the boss shudders and roars before the sweep
+          // lane joins its attack cycle.
+          this.spawnBurst(boss.x + boss.width / 2, boss.y + boss.height * 0.5, '#67e8f9', 22, 5.6, 5);
+          this.addShake(4.5);
+          this.addHitStop(8);
+          this.playSound('boss_roar', 0.95, { pitchJitter: 0.02, pitchOffset: -0.14 });
+        }
       }
     }
 

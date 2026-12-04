@@ -28,3 +28,7 @@ test('cannon breaks show no pop-up words; only the helmet announces itself', () 
   const renderer = read('services/pixi/PixiGameRenderer.ts');
   assert.doesNotMatch(renderer, /DESTROYED`/);
 });
+
+test('boss phase callouts are centred so they are not cut off on portrait screens', () => {
+  assert.match(read('services/pixi/PixiGameRenderer.ts'), /this\.phaseText\.anchor\.set\(0\.5\);/);
+});
