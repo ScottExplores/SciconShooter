@@ -13,7 +13,12 @@ export const CAMPAIGN_BOSS_BALANCE_SOURCE_PATHS = Object.freeze([
   'services/gameplay/bosses/campaignBossPacing.ts',
   'services/gameplay/bosses/GatekeeperPrimeRuntime.ts',
   'services/gameplay/bosses/PaywallBossRuntime.ts',
-  'services/gameplay/bosses/CornerAmbushRamRuntime.ts'
+  'services/gameplay/bosses/CornerAmbushRamRuntime.ts',
+  // The engine itself and the boss artwork that sets live hitboxes: an edit
+  // to either can move the curve, so it must refresh the matrix too.
+  'services/gameLogic.ts',
+  'services/gameplay/bosses/BossComponentRuntime.ts',
+  'services/pixi/boss-rigs/CampaignBossArtworkRegistry.ts'
 ]);
 
 export const CAMPAIGN_BOSS_BALANCE_MISSIONS = Object.freeze([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 59, 60]);
