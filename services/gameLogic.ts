@@ -1652,6 +1652,10 @@ const BOSS_COMPONENT_DURABILITY: Readonly<Record<BossRigId, Readonly<Partial<Rec
 // fully against the boss (see damageBossComponent), so the first cannon
 // breaks after roughly a quarter to a third of the bar.
 const BOSS_CANNON_HEALTH_RATIO = 0.2;
+// Archive Beetle salvos: about 2 s of flight, at most 6 in the air, so a
+// support can never fill the shot cap and silence the main gun.
+const SUPPORT_MISSILE_LIFETIME_FRAMES = 120;
+const SUPPORT_MISSILE_MAX_LIVE = 6;
 const BOSS_HELMET_HEALTH_RATIO = 0.18;
 const isBossCannonComponentId = (id: string) => id === 'left-cannon' || id === 'right-cannon';
 // A broken cannon runs the game at half speed for this many frames.
@@ -7416,7 +7420,10 @@ export class GameEngine {
 
           for (let targetIndex = 0; targetIndex < this.homingTargetsBuffer.length; targetIndex++) {
               const target = this.homingTargetsBuffer[targetIndex];
-              if (!target.markedForDeletion && this.isEnemyTarget(target)) {
+              // A piercing missile that already struck this target can never
+              // hit it again; homing on it anyway left Archive Beetle salvos
+              // circling the boss forever and starving the shot cap.
+              if (!target.markedForDeletion && this.isEnemyTarget(target) && !e.hitTargetIds?.has(target.id)) {
                   const dx = target.x - e.x;
                   const dy = target.y - e.y;
                   const distSq = dx * dx + dy * dy;
@@ -7456,6 +7463,14 @@ export class GameEngine {
           }
 
           if (e.y < -50 || e.y > this.height + 50 || e.x < -50 || e.x > this.width + 50) e.markedForDeletion = true;
+          if (
+            e.squadAbilityKind
+            && !e.markedForDeletion
+            && this.frameCount - e.weaponVisualStartFrame >= SUPPORT_MISSILE_LIFETIME_FRAMES
+          ) {
+            e.markedForDeletion = true;
+            this.spawnBurst(e.x + e.width / 2, e.y + e.height / 2, e.color || '#fbbf24', 6, 2.4, 3);
+          }
       }
 
       if (e.type === EntityType.ENEMY_DRONE || e.type === EntityType.ENEMY_JOURNAL || e.type === EntityType.ENEMY_SWARM || e.type === EntityType.ENEMY_BRICK) {
@@ -7902,6 +7917,14 @@ export class GameEngine {
     return clamp(Math.atan2(dx, upwardDistance), -0.62, 0.62);
   }
 
+  private countLiveSupportMissiles() {
+    let live = 0;
+    for (const entity of this.entities) {
+      if (entity.type === EntityType.MISSILE && entity.squadAbilityKind && !entity.markedForDeletion) live++;
+    }
+    return live;
+  }
+
   private spawnSquadProjectile(companion: ActiveSquadCompanion, options: {
     angle?: number;
     offsetX?: number;
@@ -7913,6 +7936,7 @@ export class GameEngine {
     missile?: boolean;
   } = {}) {
     if (this.livePlayerShotCount + this.pendingPlayerShots.length >= this.getPlayerShotCap()) return false;
+    if (options.missile && this.countLiveSupportMissiles() >= SUPPORT_MISSILE_MAX_LIVE) return false;
 
     const baseWidth = 7 + Math.min(3, companion.level - 1);
     const baseHeight = 20 + Math.min(8, companion.level * 2);
