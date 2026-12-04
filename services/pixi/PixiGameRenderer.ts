@@ -476,6 +476,16 @@ const createLayer = () => {
   return layer;
 };
 
+// M45 Gloamforge, M59 Cinderjaw and M60 Vesperglass fill the screen with
+// orb waves. In these fights orbs get a dark backing disc and a bright rim,
+// and spawn warnings draw brighter, so each orb reads against busy art.
+// Presentation only: orb counts, sizes and hitboxes are unchanged.
+const ORB_WAVE_READABILITY_EVENT_IDS: ReadonlySet<string> = new Set([
+  'stage-hammerhead-line-commander-major-boss',
+  'stage-hammerhead-line-route-b-cinderjaw',
+  'stage-crownclaw-frontier-route-b-vesperglass'
+]);
+
 const createText = (size: number, color = '#ffffff', weight: 'normal' | 'bold' = 'bold') => new Text({
   text: '',
   style: {
@@ -3273,6 +3283,19 @@ export class PixiGameRenderer {
     const frameId = `${prefix}${frameIndex}` as PreviewBossVfxFrameId;
     const texture = this.getPreviewBossVfxTexture(frameId);
     return texture ? { texture, frameId } : undefined;
+  }
+
+  private isOrbWaveReadabilityFight(engine: GameEngine) {
+    const boss = engine.bossRef;
+    return Boolean(boss && boss.sourceEventId && ORB_WAVE_READABILITY_EVENT_IDS.has(boss.sourceEventId));
+  }
+
+  private isOrbWaveReadabilityOwner(entity: Entity, engine: GameEngine) {
+    return Boolean(
+      entity.bossOwnerId
+      && entity.bossOwnerId === engine.bossRef?.id
+      && this.isOrbWaveReadabilityFight(engine)
+    );
   }
 
   private drawProjectile(view: EntityView, entity: Entity, engine: GameEngine) {
@@ -6841,10 +6864,25 @@ export class PixiGameRenderer {
 
     if (entity.type === EntityType.PROJECTILE || entity.type === EntityType.MISSILE) {
       this.drawProjectile(view, entity, engine);
+      const orbReadable = !entity.isPlayerShot
+        && !entity.isBeam
+        && this.isOrbWaveReadabilityOwner(entity, engine);
       if (entity.isTelegraph && !entity.isBeam) {
-        view.sprite.alpha = Math.min(view.sprite.alpha, 0.38);
-        view.body.circle(0, 0, Math.max(6, Math.min(entity.width, entity.height, 16)))
-          .stroke({ color: entity.color || '#fef08a', width: 2, alpha: 0.9 });
+        const radius = Math.max(6, Math.min(entity.width, entity.height, 16));
+        view.sprite.alpha = Math.min(view.sprite.alpha, orbReadable ? 0.62 : 0.38);
+        if (orbReadable) {
+          view.body.circle(0, 0, radius + 3).stroke({ color: '#ffffff', width: 1.5, alpha: 0.85 });
+          view.body.circle(0, 0, radius).stroke({ color: entity.color || '#fef08a', width: 3, alpha: 1 });
+        } else {
+          view.body.circle(0, 0, radius)
+            .stroke({ color: entity.color || '#fef08a', width: 2, alpha: 0.9 });
+        }
+      } else if (orbReadable) {
+        const radius = Math.max(6, Math.max(entity.width, entity.height) / 2 + 1.5);
+        view.aura.circle(0, 0, radius)
+          .fill({ color: '#0b1020', alpha: 0.5 })
+          .stroke({ color: entity.color || '#fb7185', width: 2, alpha: 0.95 });
+        view.aura.circle(0, 0, radius + 1.8).stroke({ color: '#ffffff', width: 1, alpha: 0.7 });
       }
     } else if (entity.type === EntityType.EFFECT) {
       view.sprite.visible = false;
@@ -6865,7 +6903,17 @@ export class PixiGameRenderer {
         view.sprite.alpha = clamp(effect.life / Math.min(12, Math.max(1, effect.maxLife)), 0, 1);
       } else {
         const progress = 1 - clamp(effect.life / Math.max(1, effect.maxLife), 0, 1);
-        view.body.circle(0, 0, 10 + progress * 80).stroke({ color: effect.color, width: Math.max(1, 3 * (1 - progress)), alpha: 1 - progress });
+        if (this.isOrbWaveReadabilityFight(engine)) {
+          const radius = 10 + progress * 80;
+          view.body.circle(0, 0, radius).stroke({
+            color: effect.color,
+            width: Math.max(1.5, 5 * (1 - progress)),
+            alpha: Math.min(1, (1 - progress) * 1.3)
+          });
+          view.body.circle(0, 0, radius * 0.72).stroke({ color: '#ffffff', width: 1.5, alpha: 0.6 * (1 - progress) });
+        } else {
+          view.body.circle(0, 0, 10 + progress * 80).stroke({ color: effect.color, width: Math.max(1, 3 * (1 - progress)), alpha: 1 - progress });
+        }
       }
     } else if (entity.type === EntityType.PARTICLE) {
       view.sprite.visible = false;
