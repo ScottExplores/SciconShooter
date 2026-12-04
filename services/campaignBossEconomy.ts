@@ -36,8 +36,8 @@ export const CAMPAIGN_BOSS_ECONOMY_BY_MISSION = Object.freeze({
     bossId: 'gatekeeper-prime',
     hullHealth: 500,
     componentHealth: {
-      'left-cannon': 165,
-      'right-cannon': 165
+      'left-cannon': 100,
+      'right-cannon': 100
     },
     fullHullBars: 1
   }),
@@ -58,8 +58,8 @@ export const CAMPAIGN_BOSS_ECONOMY_BY_MISSION = Object.freeze({
     bossId: 'frontier-crownclaw',
     hullHealth: 1_600,
     componentHealth: {
-      'left-cannon': 400,
-      'right-cannon': 400
+      'left-cannon': 320,
+      'right-cannon': 320
     },
     fullHullBars: 1
   }),
@@ -68,8 +68,8 @@ export const CAMPAIGN_BOSS_ECONOMY_BY_MISSION = Object.freeze({
     bossId: 'helios-clawcarrier',
     hullHealth: 2_350,
     componentHealth: {
-      'left-cannon': 600,
-      'right-cannon': 600
+      'left-cannon': 470,
+      'right-cannon': 470
     },
     fullHullBars: 1
   }),
