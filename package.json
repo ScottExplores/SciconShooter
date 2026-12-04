@@ -23,7 +23,8 @@
     "contract:compile": "node tools/compile-contract.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "node --test tests/*.test.cjs"
+    "test": "node --test tests/*.test.cjs",
+    "check:boss-curve": "node tools/check-boss-curve.mjs"
   },
   "dependencies": {
     "@base-org/account": "^2.5.6",
