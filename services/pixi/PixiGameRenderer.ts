@@ -1457,6 +1457,7 @@ export class PixiGameRenderer {
   private readonly requestedBossComponentTextures = new Set<string>();
   private readonly seenBossPhase = new Map<string, number>();
   private readonly seenBossComponents = new Map<string, Partial<Record<BossPartId, boolean>>>();
+  private readonly bossCannonDamageEffectFrames = new Map<string, number>();
   private readonly bossDeathRoot = new Container();
   private readonly bossDeathSprite = new Sprite(Texture.WHITE);
   private readonly bossDeathFragments = new Container();
@@ -5956,6 +5957,46 @@ export class PixiGameRenderer {
     });
   }
 
+  // A cannon under half health sparks and smokes from where it sits, using
+  // the existing arcade spark/smoke effects. Under a quarter it does so more.
+  private emitDamagedBossCannonEffects(entity: Entity, component: BossComponentState, bob: number, engine: GameEngine) {
+    if (component.destroyed || (component.id !== 'left-cannon' && component.id !== 'right-cannon')) return;
+    if (!(component.maxHp > 0) || component.hp / component.maxHp >= 0.5) return;
+    const frame = engine.frameCount;
+    const critical = component.hp / component.maxHp < 0.25;
+    const width = Math.max(18, entity.width * component.widthRatio);
+    const x = entity.x + entity.width * component.centerXRatio;
+    const y = entity.y + entity.height * component.centerYRatio + bob;
+    const sparkKey = `${entity.id}:${component.id}`;
+    const smokeKey = `${sparkKey}:smoke`;
+    const lastSpark = this.bossCannonDamageEffectFrames.get(sparkKey) ?? -999;
+    if (frame - lastSpark >= (critical ? 4 : 7) || frame < lastSpark) {
+      this.bossCannonDamageEffectFrames.set(sparkKey, frame);
+      for (let index = 0; index < 2; index++) {
+        this.effectPool.spawn(
+          'spark',
+          x + (Math.random() - 0.5) * width * 0.6,
+          y + (Math.random() - 0.5) * width * 0.3,
+          3.2,
+          index === 0 ? '#fde68a' : '#fb923c',
+          320
+        );
+      }
+    }
+    const lastSmoke = this.bossCannonDamageEffectFrames.get(smokeKey) ?? -999;
+    if (frame - lastSmoke >= (critical ? 8 : 13) || frame < lastSmoke) {
+      this.bossCannonDamageEffectFrames.set(smokeKey, frame);
+      this.effectPool.spawn(
+        'smoke',
+        x + (Math.random() - 0.5) * width * 0.4,
+        y - 4,
+        width * (critical ? 0.5 : 0.38),
+        '#64748b',
+        900
+      );
+    }
+  }
+
   private drawCrownClawComponents(view: EntityView, entity: Entity, engine: GameEngine) {
     const rig = view.bossRig;
     if (!rig) return;
@@ -6026,6 +6067,7 @@ export class PixiGameRenderer {
           CROWNCLAW_ARM_SCALE
         );
       }
+      if (component) this.emitDamagedBossCannonEffects(entity, component, bob, engine);
 
       if (component && previousState && !previousState[componentId] && destroyed) {
         const explosionX = entity.x + entity.width * component.centerXRatio;
@@ -6072,6 +6114,7 @@ export class PixiGameRenderer {
       for (const component of components) {
         nextState[component.id] = component.destroyed;
         const visualScale = this.getBossComponentVisualScale(entity, component);
+        this.emitDamagedBossCannonEffects(entity, component, bob, engine);
         if (!component.destroyed && showInlineComponentState) {
           this.drawBossComponentHealthBar(
             rig.componentHealth,
@@ -6090,11 +6133,11 @@ export class PixiGameRenderer {
             1.35
           );
           if (showInlineComponentState) {
-            this.phaseText.text = component.id === 'helmet'
-              ? 'CORE EXPOSED'
-              : `${component.label} DESTROYED`;
-            this.phaseText.style.fill = component.id === 'helmet' ? '#fef08a' : '#fb923c';
-            this.phaseTextUntilFrame = engine.frameCount + 88;
+            if (component.id === 'helmet') {
+              this.phaseText.text = 'CORE EXPOSED';
+              this.phaseText.style.fill = '#fef08a';
+              this.phaseTextUntilFrame = engine.frameCount + 88;
+            }
           }
         }
       }
@@ -6163,13 +6206,14 @@ export class PixiGameRenderer {
             direction
           );
         }
-        if (!(entity.bossRigId === 'paywall-siege' && component.id === 'helmet')) {
-          this.phaseText.text = component.id === 'helmet' ? 'CORE EXPOSED' : `${component.label} DESTROYED`;
-          this.phaseText.style.fill = component.id === 'helmet' ? '#fef08a' : '#fb923c';
+        if (component.id === 'helmet' && entity.bossRigId !== 'paywall-siege') {
+          this.phaseText.text = 'CORE EXPOSED';
+          this.phaseText.style.fill = '#fef08a';
           this.phaseTextUntilFrame = engine.frameCount + 88;
         }
       }
       if (sprite) sprite.visible = Boolean(texture && !component.destroyed);
+      this.emitDamagedBossCannonEffects(entity, component, bob, engine);
       if (!sprite || !texture || component.destroyed) continue;
       sprite.texture = texture;
       sprite.position.set(
@@ -7192,6 +7236,9 @@ export class PixiGameRenderer {
       this.views.delete(id);
       this.seenBossPhase.delete(id);
       this.seenBossComponents.delete(id);
+      for (const suffix of [':left-cannon', ':right-cannon', ':left-cannon:smoke', ':right-cannon:smoke']) {
+        this.bossCannonDamageEffectFrames.delete(`${id}${suffix}`);
+      }
       this.releaseEntityView(view);
     }
   }
@@ -8619,6 +8666,7 @@ export class PixiGameRenderer {
     this.requestedBossComponentTextures.clear();
     this.seenBossPhase.clear();
     this.seenBossComponents.clear();
+    this.bossCannonDamageEffectFrames.clear();
     this.destroyApplication();
   }
 
