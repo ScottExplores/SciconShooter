@@ -156,7 +156,7 @@ test('boss components use predictable health shares while reserving the helmet f
   assert.match(engine, /'citation-storm': Object\.freeze\(\{ 'left-cannon': 6, 'right-cannon': 6 \}\)/);
   assert.match(engine, /'paywall-siege': Object\.freeze\(\{ 'left-cannon': 7, 'right-cannon': 7, helmet: 7 \}\)/);
   assert.match(engine, /'crown-claw': Object\.freeze\(\{ 'left-cannon': 8, 'right-cannon': 8 \}\)/);
-  assert.match(engine, /const BOSS_CANNON_HEALTH_RATIO = 0\.07/);
+  assert.match(engine, /const BOSS_CANNON_HEALTH_RATIO = 0\.2/);
   assert.match(engine, /const BOSS_HELMET_HEALTH_RATIO = 0\.18/);
   assert.match(
     engine,
@@ -312,7 +312,7 @@ test('destroyed side weapons leave distinct health-scaled core attacks active', 
   assert.doesNotMatch(renderer, /ASSETS\.PIXI_BOSS_PAYWALL_THRUST_FRAMES\[Math\.floor\(engine\.frameCount/);
 });
 
-test('M05 Gatekeeper Prime uses its stronger hull and exact one-third cannon budgets', () => {
+test('M05 Gatekeeper Prime uses its stronger hull and 20% cannon budgets', () => {
   const campaign = JSON.parse(read('game-config/campaign.json'));
   const openingMission = campaign.levels.find((level) => level.order === 5);
   const openingBoss = openingMission.waves
@@ -323,11 +323,11 @@ test('M05 Gatekeeper Prime uses its stronger hull and exact one-third cannon bud
   assert.equal(openingBoss.bossId, 'gatekeeper-prime');
   assert.equal(openingBoss.health, 500);
   assert.deepEqual(openingBoss.componentHealth, {
-    'left-cannon': 165,
-    'right-cannon': 165
+    'left-cannon': 100,
+    'right-cannon': 100
   });
-  assert.equal(openingBoss.componentHealth['left-cannon'] / openingBoss.health, 0.33);
-  assert.equal(openingBoss.componentHealth['right-cannon'] / openingBoss.health, 0.33);
+  assert.equal(openingBoss.componentHealth['left-cannon'] / openingBoss.health, 0.2);
+  assert.equal(openingBoss.componentHealth['right-cannon'] / openingBoss.health, 0.2);
   assert.equal(openingBoss.shieldCount, 0);
 });
 
