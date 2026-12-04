@@ -50,7 +50,7 @@ test('Paywall helmet is hull-linked and never protects the hull', () => {
   );
 });
 
-test('Paywall helmet detaches once when hull health first reaches 70 percent', () => {
+test('Paywall helmet detaches once when hull health first reaches 50 percent', () => {
   const {
     PAYWALL_HELMET_DETACH_HEALTH_RATIO,
     syncHullLinkedHelmetToHullHealth
@@ -58,18 +58,18 @@ test('Paywall helmet detaches once when hull health first reaches 70 percent', (
   const helmet = createHelmet();
   const components = [helmet];
 
-  assert.equal(PAYWALL_HELMET_DETACH_HEALTH_RATIO, 0.7);
-  assert.equal(syncHullLinkedHelmetToHullHealth(components, 561, 800), undefined);
+  assert.equal(PAYWALL_HELMET_DETACH_HEALTH_RATIO, 0.5);
+  assert.equal(syncHullLinkedHelmetToHullHealth(components, 401, 800), undefined);
   assert.equal(helmet.destroyed, false);
   assert.equal(helmet.hp, 144);
 
-  assert.equal(syncHullLinkedHelmetToHullHealth(components, 560, 800), helmet);
+  assert.equal(syncHullLinkedHelmetToHullHealth(components, 400, 800), helmet);
   assert.equal(helmet.destroyed, true);
   assert.equal(helmet.exposed, false);
   assert.equal(helmet.hp, 0);
 
   assert.equal(
-    syncHullLinkedHelmetToHullHealth(components, 480, 800),
+    syncHullLinkedHelmetToHullHealth(components, 320, 800),
     undefined,
     'a destroyed helmet must not emit a second detach transition'
   );
