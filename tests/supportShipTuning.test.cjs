@@ -1,0 +1,33 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const catalog = read('services/squadProgression.ts');
+const damageOf = (id) => Number(catalog.slice(catalog.indexOf(`id: '${id}'`)).match(/projectileDamage: ([0-9.]+),/)[1]);
+
+test('SS-7 support tuning: base damage lifts for the weak ships', () => {
+  assert.equal(damageOf('citation-dart'), 0.85);
+  assert.equal(damageOf('helix-wasp'), 0.72);
+  assert.equal(damageOf('photon-manta'), 1.06);
+  assert.equal(damageOf('quorum-crab'), 1.25);
+});
+
+test('SS-7 support tuning: volley shapes', () => {
+  const engine = read('services/gameLogic.ts');
+  assert.match(engine, /const sideAngle = 14 \* Math\.PI \/ 180;/);
+  assert.match(engine, /damageScale: companion\.volleySize >= 3 \? 0\.72 : companion\.volleySize === 2 \? 0\.78 : 1/);
+  assert.match(engine, /const damageScale = companion\.volleySize >= 9 \? 0\.30 :/);
+});
+
+test('SS-7 support tuning: utility reach and recharge', () => {
+  const utility = read('services/supportUtility.ts');
+  assert.match(utility, /getSalvageLeash = \(level: number\) => 195 \+ Math\.max\(1, Math\.min\(5, level\)\) \* 30;/);
+  assert.match(utility, /getInterceptorCooldown = \(level: number\) => \(5 - Math\.max\(1, Math\.min\(5, level\)\) \* 0\.5\) \* 60;/);
+});
+
+test('SS-7 support tuning: a slightly steeper per-level support damage curve', () => {
+  assert.match(read('services/miniShipCombatProgression.ts'), /return 1 \+ \(\(safeLevel - 1\) \* 0\.30\) \+ \(safeLevel >= 5 \? 0\.12 : 0\);/);
+});
