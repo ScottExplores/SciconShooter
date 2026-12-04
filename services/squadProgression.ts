@@ -310,7 +310,7 @@ export const MINI_SHIP_CATALOG: readonly MiniShipCatalogEntry[] = [
     purchaseCost: 0,
     maxLevel: MINI_SHIP_MAX_LEVEL,
     fireIntervalFrames: 38,
-    projectileDamage: 0.7,
+    projectileDamage: 0.85,
     projectileColor: '#67e8f9',
     frames: miniFrames('citation-dart')
   },
@@ -318,12 +318,12 @@ export const MINI_SHIP_CATALOG: readonly MiniShipCatalogEntry[] = [
     id: 'helix-wasp',
     name: 'Helix Wasp',
     role: 'Angle repeater',
-    description: 'Repeats left 25°, center, then right 25° and adds paired repeaters as it levels.',
+    description: 'Repeats left 14°, center, then right 14° and adds paired repeaters as it levels.',
     ability: 'spread-cycle',
     purchaseCost: 90,
     maxLevel: MINI_SHIP_MAX_LEVEL,
     fireIntervalFrames: 32,
-    projectileDamage: 0.62,
+    projectileDamage: 0.72,
     projectileColor: '#a7f3d0',
     frames: miniFrames('helix-wasp')
   },
@@ -336,7 +336,7 @@ export const MINI_SHIP_CATALOG: readonly MiniShipCatalogEntry[] = [
     purchaseCost: 140,
     maxLevel: MINI_SHIP_MAX_LEVEL,
     fireIntervalFrames: 44,
-    projectileDamage: 0.96,
+    projectileDamage: 1.06,
     projectileColor: '#c4b5fd',
     frames: miniFrames('photon-manta')
   },
@@ -349,7 +349,7 @@ export const MINI_SHIP_CATALOG: readonly MiniShipCatalogEntry[] = [
     purchaseCost: 200,
     maxLevel: MINI_SHIP_MAX_LEVEL,
     fireIntervalFrames: 48,
-    projectileDamage: 1.08,
+    projectileDamage: 1.25,
     projectileColor: '#fb7185',
     frames: miniFrames('quorum-crab')
   },

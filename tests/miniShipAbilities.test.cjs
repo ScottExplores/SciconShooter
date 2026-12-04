@@ -72,8 +72,8 @@ test('the game engine gives every catalog role a real combat branch', () => {
   assert.match(companionSource, /shotSequence/);
   assert.match(
     companionSource,
-    /25\s*\*\s*Math\.PI\s*\/\s*180|Math\.PI\s*\*\s*25\s*\/\s*180|(?:degrees|deg)[A-Za-z]*\(25\)/i,
-    'spread-cycle should repeat at a 25-degree side angle'
+    /14\s*\*\s*Math\.PI\s*\/\s*180|Math\.PI\s*\*\s*14\s*\/\s*180|(?:degrees|deg)[A-Za-z]*\(14\)/i,
+    'spread-cycle should repeat at a 14-degree side angle'
   );
 
   assert.match(companionSource, /pierceRemaining[\s\S]*?companion\.level/);

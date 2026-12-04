@@ -7791,7 +7791,7 @@ export class GameEngine {
     switch (companion.ability) {
       case 'spread-cycle': {
         const angleSteps = [-1, 0, 1] as const;
-        const sideAngle = 25 * Math.PI / 180;
+        const sideAngle = 14 * Math.PI / 180;
         const cycleAngle = angleSteps[companion.shotSequence % angleSteps.length] * sideAngle;
         companion.shotSequence++;
         shotSteps.forEach((step) => this.spawnSquadProjectile(companion, {
@@ -7870,7 +7870,7 @@ export class GameEngine {
         break;
       case 'nova-volley': {
         const degreesPerStep = companion.volleySize >= 9 ? 5.5 : companion.volleySize >= 7 ? 7.25 : 11;
-        const damageScale = companion.volleySize >= 9 ? 0.34 : companion.volleySize >= 7 ? 0.39 : 0.46;
+        const damageScale = companion.volleySize >= 9 ? 0.30 : companion.volleySize >= 7 ? 0.39 : 0.46;
         shotSteps.forEach((step) => {
           this.spawnSquadProjectile(companion, {
             angle: step * degreesPerStep * (Math.PI / 180),
@@ -7885,7 +7885,7 @@ export class GameEngine {
         shotSteps.forEach((step) => this.spawnSquadProjectile(companion, {
           angle: step * 0.018,
           offsetX: step * 6,
-          damageScale: companion.volleySize >= 3 ? 0.62 : companion.volleySize === 2 ? 0.78 : 1
+          damageScale: companion.volleySize >= 3 ? 0.72 : companion.volleySize === 2 ? 0.78 : 1
         }));
         break;
     }

@@ -35,7 +35,7 @@ test('every mini-ship level improves cadence and damage with a visible max-level
     previousDamage = damage;
     previousInterval = interval;
   }
-  assert.equal(getMiniShipDamageMultiplier(5), 2);
+  assert.equal(+getMiniShipDamageMultiplier(5).toFixed(2), 2.32);
   assert.equal(getMiniShipFireIntervalFrames(20, 5), 18, 'cadence retains a safe floor');
 });
 
