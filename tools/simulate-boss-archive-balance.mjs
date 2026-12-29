@@ -49,7 +49,7 @@ const maximumSeconds = Math.max(60, parseListArgument('max-seconds', [210])[0]);
 const jsonOnly = process.argv.includes('--json');
 const writeArtifact = process.argv.includes('--write');
 const verbose = process.argv.includes('--verbose');
-const artifactPath = path.join(repositoryRoot, 'artifacts', 'campaign-balance', 'final-boss-matrix.json');
+const artifactPath = path.join(repositoryRoot, 'artifacts', 'campaign-balance', 'archive-boss-matrix.json');
 const parseIdArgument = (name) => {
   const prefix = `--${name}=`;
   const raw = process.argv.find((argument) => argument.startsWith(prefix))?.slice(prefix.length);
