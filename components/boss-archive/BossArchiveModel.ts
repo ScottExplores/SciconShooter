@@ -78,6 +78,7 @@ export interface BossArchiveDailyChallengeState {
   readonly resetLabel: string;
   readonly available?: boolean;
   readonly pending?: boolean;
+  readonly unlimited?: boolean;
 }
 
 export interface BossArchiveFightRequest {
@@ -296,6 +297,6 @@ export const getBossArchiveChallengeDisabledReason = (
   if (!challenge) return 'Daily charges are not connected for this profile yet.';
   if (challenge.pending) return 'Daily charges are syncing.';
   if (challenge.available === false) return 'Boss Archive play is temporarily offline.';
-  if (challenge.remaining <= 0) return `All daily charges used. ${challenge.resetLabel}`;
+  if (!challenge.unlimited && challenge.remaining <= 0) return `All daily charges used. ${challenge.resetLabel}`;
   return null;
 };

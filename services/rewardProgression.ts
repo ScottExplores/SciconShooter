@@ -391,7 +391,7 @@ export const beginBossArchiveFightEconomy = (
   permanentState: PermanentSquadState,
   weeklyState: WeeklySquadState,
   input: BossArchiveFightLaunchInput,
-  options: { now?: Date; dailyLimit?: number } = {}
+  options: { now?: Date; dailyLimit?: number; founderSandbox?: boolean } = {}
 ): BossArchiveEconomyLaunchResolution => {
   const result = beginBossArchiveFight(
     permanentState.bossArchive,
@@ -421,7 +421,7 @@ export const resolveBossArchiveFightEconomy = (
   permanentState: PermanentSquadState,
   weeklyState: WeeklySquadState,
   input: BossArchiveFightResultInput,
-  options: { now?: Date; dailyLimit?: number } = {}
+  options: { now?: Date; dailyLimit?: number; founderSandbox?: boolean } = {}
 ): BossArchiveEconomyResolution => {
   const result = recordBossArchiveFightResult(
     permanentState.bossArchive,

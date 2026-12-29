@@ -199,7 +199,7 @@ test('a selected proposal stays locked to the current leader receipt', () => {
   });
   assert.equal(funding?.status, 'selected');
   assert.equal(funding?.canEditProposal, false);
-  assert.equal(funding?.allocationRsc, 25_000);
+  assert.equal(funding?.allocationRsc, getPublicPrizeState().allocationRsc);
 
   const displaced = getMissionRecordWeeklyFunding({
     receipt: receipt(),

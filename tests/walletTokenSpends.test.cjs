@@ -62,7 +62,8 @@ const squad = compileService('squadProgression.ts', {
   },
   '../shared/weeklyRunPlan.browser': require('../shared/weeklyRunPlan.js'),
   '../shared/weeklyCompetitionBoundary.browser': {
-    getWeeklyBoundaryMeta: () => ({ weekKey: '2026-08-02', endsAt: new Date('2026-08-09T19:00:00.000Z') })
+    getWeeklyBoundaryMeta: () => ({ weekKey: '2026-08-02', endsAt: new Date('2026-08-09T19:00:00.000Z') }),
+    weekKeyOverlapsPlayableEvent: () => false
   },
   './playerShipService': {
     PLAYABLE_PLAYER_SHIP_IDS: ['researchhub', 'bio', 'eth', 'btc']

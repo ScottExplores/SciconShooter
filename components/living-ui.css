@@ -241,10 +241,11 @@ html[data-sci-overlay] [class*='sci-reward-edge'] {
 .sci-weekly-run-entry[data-hero='true'] .sci-weekly-run-entry__title {
   color: rgb(255 251 214);
   overflow: hidden;
-  font-size: 1.08rem;
+  font-size: 0.92rem;
   line-height: 1.05;
-  text-overflow: ellipsis;
-  letter-spacing: .04em;
+  text-overflow: clip;
+  letter-spacing: .03em;
+  white-space: nowrap;
   text-shadow: 0 2px 0 rgb(120 53 15), 0 0 .7rem rgb(250 204 21 / .6);
 }
 

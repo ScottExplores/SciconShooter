@@ -12,6 +12,9 @@ test('story transmissions open a simple fitted shutter before typewriter playbac
   assert.match(vault, /FUNDING_VAULT_UNSEAL_DURATION_MS = 2184/);
   assert.match(story, /const \[vaultUnsealed, setVaultUnsealed\]/);
   assert.match(story, /if \(!vaultUnsealed \|\| isComplete\) return/);
+  assert.match(story, /requestAnimationFrame/);
+  assert.match(story, /performance\.now\(\)/);
+  assert.doesNotMatch(story, /window\.setTimeout\(\(\) => \{\s*setVisibleCount/);
   assert.match(story, /<FundingVaultUnseal open=\{vaultUnsealed\}>/);
   assert.match(story, /sci-funding-vault__transmission/);
   // Beats key to Sectors now, one per Sector, so the header names the Sector.

@@ -34,7 +34,7 @@ test('weekly competition rollover preserves permanent Hangar progression and res
   assert.match(source, /rollWeeklySquadStateForward\(state, currentWeek\)/);
   assert.match(
     source,
-    /rollWeeklySquadStateForward = \([\s\S]*?\.\.\.state,[\s\S]*?weekKey,[\s\S]*?coins: WEEKLY_STARTING_COINS \+ Math\.max\([\s\S]*?durableCampaignCoins:[\s\S]*?weeklyStats: createWeeklySquadStats\(\)/
+    /rollWeeklySquadStateForward = \([\s\S]*?\.\.\.state,[\s\S]*?weekKey,[\s\S]*?coins: WEEKLY_STARTING_COINS \+ Math\.max\([\s\S]*?durableCampaignCoins:[\s\S]*?weeklyStats: preserveEventTries/
   );
   assert.match(
     source,
@@ -164,7 +164,8 @@ test('the Hangar uses one position-driven squad bay and four-column fleet catalo
   assert.match(hangar, /onPurchaseWithRsc\('right-support'\)/);
   assert.match(hangar, /rightPurchaseStatus === 'connecting'[\s\S]*?'CONNECTING'/);
   assert.match(hangar, /rightPurchaseStatus === 'error'[\s\S]*?'TRY AGAIN'/);
-  assert.match(hangar, /label="Research Coin"/);
+  assert.match(hangar, /label="RSC"/);
+  assert.match(hangar, /Open Aerodrome to get Research Coin/);
   assert.match(hangar, /onOptions=\{onOpenRscSwap\}/);
   assert.match(startScreen, /onOpenRscSwap=\{\(\) => setShowRscAcquire\(true\)\}/);
   assert.match(hangar, /formatWholeRscBalance\(rscBalance\)/);

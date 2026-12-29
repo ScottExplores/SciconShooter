@@ -95,7 +95,8 @@ const squadProgression = compileService('squadProgression.ts', {
     preloadDecodedImageUrls: async () => undefined
   },
   '../shared/weeklyCompetitionBoundary.browser': {
-    getWeeklyBoundaryMeta: () => ({ weekKey: '2026-07-26' })
+    getWeeklyBoundaryMeta: () => ({ weekKey: '2026-07-26' }),
+    weekKeyOverlapsPlayableEvent: () => false
   },
   // The browser adapter is TypeScript in the production graph. This CJS
   // harness uses the behavior-identical shared runtime instead of asking Node

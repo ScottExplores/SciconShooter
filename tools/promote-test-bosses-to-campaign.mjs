@@ -186,8 +186,13 @@ const buildPromotedCampaign = async (sourceCampaign) => {
 
 const sourceCampaign = JSON.parse(await readFile(campaignPath, 'utf8'));
 const promotedCampaign = await buildPromotedCampaign(sourceCampaign);
-const sourceComparable = JSON.stringify(sourceCampaign);
-const promotedComparable = JSON.stringify(promotedCampaign);
+const stableCampaignJson = (value) => JSON.stringify(value, (_key, nested) => (
+  typeof nested === 'number' && Number.isFinite(nested)
+    ? Number(nested.toFixed(6))
+    : nested
+));
+const sourceComparable = stableCampaignJson(sourceCampaign);
+const promotedComparable = stableCampaignJson(promotedCampaign);
 
 if (checkOnly) {
   if (sourceComparable !== promotedComparable) {

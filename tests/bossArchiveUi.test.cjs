@@ -123,6 +123,12 @@ test('records and daily challenge copy are formatted without false reward claims
     remaining: 2,
     resetLabel: 'Reset 4h'
   }), null);
+  assert.equal(model.getBossArchiveChallengeDisabledReason(unlocked, {
+    limit: 3,
+    remaining: 0,
+    resetLabel: 'Reset 4h',
+    unlimited: true
+  }), null);
 
   const heroic = model.getBossArchiveDifficultyRecord({
     difficultyRecords: {

@@ -74,7 +74,8 @@ test('App refreshes the current weekly leader and Past Picks while the Home dash
   assert.match(app, /document\.addEventListener\('visibilitychange', handleDashboardVisibilityChange\)/);
   assert.match(app, /window\.removeEventListener\('focus', refreshDashboardInBackground\)/);
   assert.match(app, /document\.removeEventListener\('visibilitychange', handleDashboardVisibilityChange\)/);
-  assert.match(app, /if \(archive === null\) return/);
+  assert.match(app, /if \(archive === null\) \{/);
+  assert.match(app, /if \(!alreadyHasData\) setLeaderboardLoadError\(true\)/);
   assert.match(app, /getWeeklyPresentationMeta\(\)/);
   assert.match(app, /presentation\.publishesAt\.getTime\(\) - Date\.now\(\)/);
   assert.match(app, /weeklyPublishRefreshId = window\.setTimeout\(refreshWeeklyPublication, 500\)/);

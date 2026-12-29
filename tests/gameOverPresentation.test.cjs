@@ -61,9 +61,17 @@ test('the canonical game-over flow keeps all existing actions inside the new pre
   assert.match(styles, /\.sci-gameover-action--retry[\s\S]*rgba\(127, 29, 29/);
   assert.match(styles, /\.sci-gameover-action--hangar[\s\S]*rgba\(7, 49, 76/);
   assert.match(styles, /\.sci-gameover-action--home[\s\S]*rgba\(15, 23, 42/);
-  assert.match(styles, /@media \(max-height: 760px\)/);
+  assert.match(styles, /@media \(max-height: 920px\)/);
   assert.doesNotMatch(app, /Prepare record/);
   assert.doesNotMatch(app, /id="pilot-score-name"[\s\S]{0,500}autoFocus/);
+  // MAIN MENU was clipped under the result frame on 390x844 phones, so a
+  // defeat left the player with no tappable way home unless they discovered
+  // an inner scroll. Keep the three exit actions pinned in view.
+  assert.match(app, /sci-gameover-result-scroll/);
+  assert.match(styles, /\.sci-gameover-result-scroll/);
+  assert.match(styles, /\.sci-gameover-actions[\s\S]*flex:\s*none/);
+  assert.match(styles, /\.sci-ranked-hook__play[\s\S]*min-height:\s*2\.75rem/);
+  assert.match(styles, /@media \(max-height: 920px\)[\s\S]*\.sci-ranked-hook__banner[\s\S]*display:\s*none/);
 });
 
 test('Weekly Run results use compact, non-wrapping metrics instead of mission copy', () => {

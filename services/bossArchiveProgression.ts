@@ -611,8 +611,9 @@ export const beginBossArchiveFight = (
   input: BossArchiveFightLaunchInput,
   {
     now = new Date(),
-    dailyLimit = DEFAULT_BOSS_ARCHIVE_DAILY_CHARGE_LIMIT
-  }: { now?: Date; dailyLimit?: number } = {}
+    dailyLimit = DEFAULT_BOSS_ARCHIVE_DAILY_CHARGE_LIMIT,
+    founderSandbox = false
+  }: { now?: Date; dailyLimit?: number; founderSandbox?: boolean } = {}
 ): BossArchiveFightLaunchResolution => {
   const status = getBossArchiveDailyChargeStatus(state, now, dailyLimit);
   const current = status.state;
@@ -632,7 +633,7 @@ export const beginBossArchiveFight = (
   });
 
   if (!eventId || !getBossArchiveEntry(eventId)) return rejected('invalid-boss');
-  if (!current.unlockedEventIds.includes(eventId)) return rejected('locked-boss');
+  if (!founderSandbox && !current.unlockedEventIds.includes(eventId)) return rejected('locked-boss');
   if (!attemptId) return rejected('invalid-attempt');
   if (current.dailyAttempts.processedAttemptIds.includes(attemptId)) {
     return {
@@ -645,7 +646,7 @@ export const beginBossArchiveFight = (
       chargesRemaining: status.remaining
     };
   }
-  if (status.remaining <= 0) return rejected('no-charges');
+  if (!founderSandbox && status.remaining <= 0) return rejected('no-charges');
 
   const existing = sanitizeBossArchiveBossRecord(current.records[eventId]);
   const difficultyRecord = existing.difficultyRecords[difficultyId];
@@ -667,7 +668,9 @@ export const beginBossArchiveFight = (
       records: { ...current.records, [eventId]: record },
       dailyAttempts: {
         ...current.dailyAttempts,
-        attemptsUsed: current.dailyAttempts.attemptsUsed + 1,
+        attemptsUsed: founderSandbox
+          ? current.dailyAttempts.attemptsUsed
+          : current.dailyAttempts.attemptsUsed + 1,
         processedAttemptIds: [
           ...current.dailyAttempts.processedAttemptIds,
           attemptId
@@ -678,8 +681,10 @@ export const beginBossArchiveFight = (
     duplicate: false,
     reason: 'ok',
     difficultyId,
-    chargeConsumed: true,
-    chargesRemaining: Math.max(0, status.remaining - 1)
+    chargeConsumed: !founderSandbox,
+    chargesRemaining: founderSandbox
+      ? status.remaining
+      : Math.max(0, status.remaining - 1)
   };
 };
 
@@ -706,8 +711,9 @@ export const recordBossArchiveFightResult = (
   input: BossArchiveFightResultInput,
   {
     now = new Date(),
-    dailyLimit = DEFAULT_BOSS_ARCHIVE_DAILY_CHARGE_LIMIT
-  }: { now?: Date; dailyLimit?: number } = {}
+    dailyLimit = DEFAULT_BOSS_ARCHIVE_DAILY_CHARGE_LIMIT,
+    founderSandbox = false
+  }: { now?: Date; dailyLimit?: number; founderSandbox?: boolean } = {}
 ): BossArchiveFightResolution => {
   const status = getBossArchiveDailyChargeStatus(state, now, dailyLimit);
   const current = status.state;
@@ -731,7 +737,7 @@ export const recordBossArchiveFightResult = (
     noHit: false
   });
   if (!eventId || !getBossArchiveEntry(eventId)) return emptyResult('invalid-boss');
-  if (!current.unlockedEventIds.includes(eventId)) return emptyResult('locked-boss');
+  if (!founderSandbox && !current.unlockedEventIds.includes(eventId)) return emptyResult('locked-boss');
 
   const resultId = normalizeResultId(input.resultId);
   const existing = sanitizeBossArchiveBossRecord(current.records[eventId]);

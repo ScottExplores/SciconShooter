@@ -292,15 +292,15 @@ const CurrencyRail = ({
   onOptions: () => void;
   optionsLabel: string;
 }) => (
-  <div className={`grid min-w-0 grid-cols-[2.25rem_minmax(0,1fr)_2rem] items-center border px-1.5 py-1 ${tone === 'gold' ? 'border-yellow-200/35 bg-yellow-300/10' : 'border-cyan-200/35 bg-cyan-300/10'}`}>
+  <div className={`grid min-w-0 grid-cols-[2.25rem_minmax(0,1fr)_2.75rem] items-center border px-1.5 py-1 ${tone === 'gold' ? 'border-yellow-200/35 bg-yellow-300/10' : 'border-cyan-200/35 bg-cyan-300/10'}`}>
     <img src={icon} alt="" className="h-8 w-8 object-contain" />
     <div className="min-w-0 px-1 text-center">
-      <p className="truncate text-base font-black leading-none text-white">
+      <p className={`font-black leading-none text-white ${typeof value === 'number' ? 'truncate text-base' : 'text-[0.72rem] tracking-[0.04em]'}`}>
         {typeof value === 'number' ? value.toLocaleString() : value}
       </p>
       <p className="truncate text-[0.5rem] font-bold uppercase tracking-[0.08em] text-slate-400">{label}</p>
     </div>
-    <button type="button" onClick={onOptions} aria-label={optionsLabel} className={`flex h-7 w-7 items-center justify-center border text-xl font-black ${tone === 'gold' ? 'border-yellow-200/45 bg-yellow-300 text-slate-950' : 'border-cyan-200/45 bg-cyan-300 text-slate-950'}`}>
+    <button type="button" onClick={onOptions} aria-label={optionsLabel} className={`flex h-11 w-11 items-center justify-center border text-xl font-black ${tone === 'gold' ? 'border-yellow-200/45 bg-yellow-300 text-slate-950' : 'border-cyan-200/45 bg-cyan-300 text-slate-950'}`}>
       <span aria-hidden="true">+</span>
     </button>
   </div>
@@ -548,9 +548,8 @@ const SquadHangar: React.FC<SquadHangarProps> = ({
             {selected ? <AnimatedSelector size="ship" color="gold" className="absolute inset-0 h-full w-full scale-[1.17]" /> : null}
             <span className="absolute left-1.5 top-1 text-[0.52rem] font-black uppercase text-white/85">T{shipTier}</span>
             {!unlocked ? (
-              <span className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/66 px-1 text-center text-[0.54rem] font-black uppercase text-slate-200">
+              <span className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/66 px-1 text-center text-[0.54rem] font-black uppercase text-slate-200">
                 <span>Locked</span>
-                <span className="mt-1 text-[0.46rem] text-yellow-200">View access</span>
               </span>
             ) : null}
             <AnimatedPlayerShip shipId={shipId} className="relative z-10 mx-auto mt-4 h-[52%] w-[86%] drop-shadow-[0_0_10px_rgba(34,211,238,0.4)]" />
@@ -631,7 +630,7 @@ const SquadHangar: React.FC<SquadHangarProps> = ({
                 : walletConnected
                   ? '--'
                   : 'Connect'}
-            label="Research Coin"
+            label="RSC"
             tone="blue"
             onOptions={onOpenRscSwap}
             optionsLabel="Open Aerodrome to get Research Coin"
@@ -653,7 +652,7 @@ const SquadHangar: React.FC<SquadHangarProps> = ({
                 <p className="text-[0.62rem] font-black uppercase tracking-[0.12em] text-cyan-100">Token Exchange</p>
                 <p className="mt-0.5 text-[0.55rem] text-slate-400">Exchange Research Coin for permanent Tokens at 500 Tokens per RSC.</p>
               </div>
-              <button type="button" onClick={() => setShowTokenExchange(false)} className="h-7 w-7 border border-cyan-200/30 text-sm font-black text-cyan-100" aria-label="Close Token exchange">X</button>
+              <button type="button" onClick={() => setShowTokenExchange(false)} className="h-11 w-11 border border-cyan-200/30 text-sm font-black text-cyan-100" aria-label="Close Token exchange">X</button>
             </div>
             <div className="mt-2 grid grid-cols-3 gap-1.5">
               {TOKEN_EXCHANGE_SKU_IDS.map((skuId) => {
@@ -707,7 +706,7 @@ const SquadHangar: React.FC<SquadHangarProps> = ({
         ) : null}
       </header>
 
-      <main className="relative z-10">
+      <main className="relative z-10 pb-8">
         {import.meta.env.DEV ? <a href="/?display=mobile-frame&lab=combat" style={{ display: 'block', margin: '10px 12px', padding: '13px', textAlign: 'center', border: '1px solid #a3e635', color: '#d9f99d', background: '#17251c', fontSize: '11px', fontWeight: 800 }}>COMBAT LAB · ALL SHIPS & UPGRADES UNLOCKED →</a> : null}
         <p className="sr-only" aria-live="polite">{upgradeFeedback?.label ?? ''}</p>
         <section className="relative overflow-hidden border-b border-cyan-200/18 bg-[#03081c] px-3 pb-3 pt-3 sm:px-6 sm:pb-4">
@@ -923,11 +922,11 @@ const SquadHangar: React.FC<SquadHangarProps> = ({
                             showUpgradeFeedback(`main:${upgrade.id}`, `${upgrade.name} level ${Math.max(0, level - 1)}`);
                           }}
                           disabled={level <= 0}
-                          className="min-h-9 border border-cyan-200/35 bg-cyan-300/10 text-lg font-black text-cyan-100 disabled:border-slate-700 disabled:bg-slate-900 disabled:text-slate-600"
+                          className="min-h-11 border border-cyan-200/35 bg-cyan-300/10 text-lg font-black text-cyan-100 disabled:border-slate-700 disabled:bg-slate-900 disabled:text-slate-600"
                         >
                           -
                         </button>
-                        <span className="flex min-h-9 items-center justify-center border border-cyan-200/20 bg-slate-950/70 px-1 text-[0.58rem] font-black uppercase text-cyan-100">
+                        <span className="flex min-h-11 items-center justify-center border border-cyan-200/20 bg-slate-950/70 px-1 text-[0.58rem] font-black uppercase text-cyan-100">
                           Test level {level}
                         </span>
                         <PixelActionButton
@@ -939,7 +938,7 @@ const SquadHangar: React.FC<SquadHangarProps> = ({
                           disabled={atMax}
                           tone="gold"
                           ready={!atMax}
-                          className="min-h-9 text-lg font-black"
+                          className="min-h-11 text-lg font-black"
                         >
                           +
                         </PixelActionButton>
@@ -953,7 +952,7 @@ const SquadHangar: React.FC<SquadHangarProps> = ({
                         disabled={atMax || state.coins < cost}
                         tone="gold"
                         ready={!atMax && state.coins >= cost}
-                        className="mt-3 min-h-9 w-full px-2 text-[0.58rem] font-black uppercase"
+                        className="mt-3 min-h-11 w-full px-2 text-[0.58rem] font-black uppercase"
                       >
                         {atMax ? 'Max level' : `${cost} Tokens`}
                       </PixelActionButton>
@@ -984,11 +983,11 @@ const SquadHangar: React.FC<SquadHangarProps> = ({
                         showUpgradeFeedback(`mini:${activeMini.id}`, `${activeMini.name} level ${Math.max(1, activeMiniLevel - 1)}`);
                       }}
                       disabled={activeMiniLevel <= 1}
-                      className="min-h-9 border border-cyan-200/35 bg-cyan-300/10 text-lg font-black text-cyan-100 disabled:border-slate-700 disabled:bg-slate-900 disabled:text-slate-600"
+                      className="min-h-11 border border-cyan-200/35 bg-cyan-300/10 text-lg font-black text-cyan-100 disabled:border-slate-700 disabled:bg-slate-900 disabled:text-slate-600"
                     >
                       -
                     </button>
-                    <span className="flex min-h-9 items-center justify-center border border-cyan-200/20 bg-slate-950/70 px-1 text-[0.58rem] font-black uppercase text-cyan-100">
+                    <span className="flex min-h-11 items-center justify-center border border-cyan-200/20 bg-slate-950/70 px-1 text-[0.58rem] font-black uppercase text-cyan-100">
                       Test level {activeMiniLevel}
                     </span>
                     <PixelActionButton
@@ -1000,7 +999,7 @@ const SquadHangar: React.FC<SquadHangarProps> = ({
                       disabled={activeMiniLevel >= MINI_SHIP_MAX_LEVEL}
                       tone="gold"
                       ready={activeMiniLevel < MINI_SHIP_MAX_LEVEL}
-                      className="min-h-9 text-lg font-black"
+                      className="min-h-11 text-lg font-black"
                     >
                       +
                     </PixelActionButton>
@@ -1014,7 +1013,7 @@ const SquadHangar: React.FC<SquadHangarProps> = ({
                     disabled={!activeMiniOwned || activeMiniLevel >= MINI_SHIP_MAX_LEVEL || state.coins < getMiniShipUpgradeCost(activeMini.id, activeMiniLevel)}
                     tone="gold"
                     ready={activeMiniUpgradeReady}
-                    className="mt-3 min-h-9 w-full px-2 text-[0.58rem] font-black uppercase"
+                    className="mt-3 min-h-11 w-full px-2 text-[0.58rem] font-black uppercase"
                   >
                     {activeMiniLevel >= MINI_SHIP_MAX_LEVEL ? 'Max level' : `Upgrade ${getMiniShipUpgradeCost(activeMini.id, activeMiniLevel)} Tokens`}
                   </PixelActionButton>
@@ -1027,7 +1026,7 @@ const SquadHangar: React.FC<SquadHangarProps> = ({
                     disabled={!founderSandbox && state.coins < activeMini.purchaseCost}
                     tone="gold"
                     ready={activeMiniUnlockReady}
-                    className="mt-3 min-h-9 w-full px-2 text-[0.58rem] font-black uppercase"
+                    className="mt-3 min-h-11 w-full px-2 text-[0.58rem] font-black uppercase"
                   >
                     {activeMini.purchaseCost === 0 ? 'Unlock free' : `Unlock ${activeMini.purchaseCost.toLocaleString()} Tokens`}
                   </PixelActionButton>

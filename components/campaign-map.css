@@ -708,15 +708,15 @@
   top: calc(100% + 5px);
   left: 50%;
   width: max-content;
-  max-width: 7.5rem;
-  overflow: hidden;
+  max-width: 7.6rem;
+  overflow: visible;
   transform: translateX(-50%);
   color: #a7f3d0;
-  font: 900 0.48rem/1.2 ui-monospace, monospace;
-  letter-spacing: 0.04em;
-  text-overflow: ellipsis;
+  font: 900 0.46rem/1.15 ui-monospace, monospace;
+  letter-spacing: 0.02em;
+  text-align: center;
   text-transform: uppercase;
-  white-space: nowrap;
+  white-space: normal;
   text-shadow: 0 0 5px rgba(52, 211, 153, 0.6);
 }
 
@@ -1723,15 +1723,15 @@
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
-  max-width: 6.8rem;
-  overflow: hidden;
+  max-width: 7.4rem;
+  overflow: visible;
   padding: 2px 4px;
   color: #bae6fd;
-  font: 900 0.42rem/1 ui-monospace, monospace;
-  letter-spacing: 0.06em;
-  text-overflow: ellipsis;
+  font: 900 0.42rem/1.15 ui-monospace, monospace;
+  letter-spacing: 0.04em;
+  text-align: center;
   text-transform: uppercase;
-  white-space: nowrap;
+  white-space: normal;
   background: rgba(3, 15, 35, 0.92);
   border: 1px solid rgba(56, 189, 248, 0.4);
 }
@@ -1995,8 +1995,8 @@
   }
 
   .campaign-map-node-role {
-    max-width: 4.75rem;
-    font-size: 0.44rem;
+    max-width: 5.6rem;
+    font-size: 0.42rem;
   }
 
   .campaign-map-sector > span,

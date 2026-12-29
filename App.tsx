@@ -763,6 +763,8 @@ const App: React.FC = () => {
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [monthlyLeaderboard, setMonthlyLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [rankedBoardLoaded, setRankedBoardLoaded] = useState(false);
+  const [leaderboardLoadError, setLeaderboardLoadError] = useState(false);
+  const retryLeaderboardRef = useRef<(() => void) | null>(null);
   const [weeklyRecoveryLeaderboard, setWeeklyRecoveryLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [archivedWinners, setArchivedWinners] = useState<ArchivedWinner[]>([]);
   const [weeklyPresentationTime, setWeeklyPresentationTime] = useState(() => Date.now());
@@ -1522,7 +1524,9 @@ const App: React.FC = () => {
       const founderLocked = progress.founderLockedBranchIds.includes(branch.branchId);
       const claimed = !founderLocked && progress.claimedBranchIds.includes(branch.branchId);
       const completed = !founderLocked && progress.completedBranchIds.includes(branch.branchId);
-      const unlocked = !founderLocked && progress.unlockedBranchIds.includes(branch.branchId);
+      const unlocked = !founderLocked && (
+        isOwnerWallet || progress.unlockedBranchIds.includes(branch.branchId)
+      );
       const isNew = !founderLocked && progress.newBranchIds.includes(branch.branchId);
       const lastReceipt = [...progress.attemptReceipts]
         .reverse()
@@ -1569,7 +1573,7 @@ const App: React.FC = () => {
         } : undefined
       } satisfies CampaignMapBranchProgress];
     }))
-  ), [permanentSquadState.campaignProgress.branchProgress]);
+  ), [isOwnerWallet, permanentSquadState.campaignProgress.branchProgress]);
   const campaignCheckpoint = useMemo(() => (
     getCampaignCheckpointLabel(permanentSquadState.campaignProgress)
   ), [permanentSquadState.campaignProgress]);
@@ -1967,6 +1971,7 @@ const App: React.FC = () => {
     let weeklyPublishRefreshId: number | null = null;
     let dashboardFetchInFlight = false;
 
+    retryLeaderboardRef.current = () => { void fetchDashboardData(); };
     const fetchDashboardData = async (background = false) => {
       if (!active || dashboardFetchInFlight) return;
       dashboardFetchInFlight = true;
@@ -1990,14 +1995,21 @@ const App: React.FC = () => {
         }
         // Do not expose half of a rollover. The weekly board and Past Picks
         // advance in the same React commit only after both sources respond.
-        if (archive === null) return;
+        if (archive === null) {
+          if (!alreadyHasData) setLeaderboardLoadError(true);
+          return;
+        }
 
         const publication = resolveWeeklyDashboardPublication(archive.completedWeekKeys);
         const publicPrize = getPublicPrizeState();
         const presentedWeeklyScores = publicPrize.phase === 'weekly'
           ? await getLeaderboardWeekScores(publication.visibleWeekKey)
           : data.monthlyScores;
-        if (!active || presentedWeeklyScores === null) return;
+        if (!active) return;
+        if (presentedWeeklyScores === null) {
+          if (!alreadyHasData) setLeaderboardLoadError(true);
+          return;
+        }
 
         if (data.scores.length > 0) {
           setLeaderboard(data.scores);
@@ -2005,6 +2017,7 @@ const App: React.FC = () => {
         setMonthlyLeaderboard(presentedWeeklyScores);
         setArchivedWinners(archive.winners);
         setRankedBoardLoaded(true);
+        setLeaderboardLoadError(false);
         if (publicPrize.phase === 'weekly') {
           setWeeklyPresentationTime(publication.presentationTime);
         } else {
@@ -2012,6 +2025,7 @@ const App: React.FC = () => {
         }
       } catch (error) {
         console.error("Failed to refresh weekly dashboard", error);
+        if (!alreadyHasData) setLeaderboardLoadError(true);
       } finally {
         dashboardFetchInFlight = false;
         if (active && !background && !alreadyHasData) {
@@ -3325,9 +3339,12 @@ const App: React.FC = () => {
       branchRequest
       && (
         !requestedCampaignBranch
-        || !canLaunchCampaignBranch(
-          permanentSquadStateRef.current.campaignProgress.branchProgress,
-          requestedCampaignBranch
+        || !(
+          (isOwnerWallet && requestedCampaignBranch)
+          || canLaunchCampaignBranch(
+            permanentSquadStateRef.current.campaignProgress.branchProgress,
+            requestedCampaignBranch
+          )
         )
       )
     ) {
@@ -3359,6 +3376,7 @@ const App: React.FC = () => {
       && bossMode === 'challenge'
       && !matchingReusableArchiveRun
       && !(activeWalletAddress && !isOwnerWallet && !import.meta.env.DEV)
+      && !isOwnerWallet
       && getBossArchiveDailyChargeStatus(
         permanentSquadState.bossArchive,
         new Date(),
@@ -3458,7 +3476,7 @@ const App: React.FC = () => {
           difficultyId: bossDifficultyId,
           attemptId: reservedArchiveResultId!
         },
-        { dailyLimit: bossArchiveDailyLimit }
+        { dailyLimit: bossArchiveDailyLimit, founderSandbox: isOwnerWallet }
       );
       if (!reservation.result.accepted) {
         const reservationMessage = reservation.result.reason === 'no-charges'
@@ -4345,6 +4363,7 @@ const App: React.FC = () => {
     const entry = weeklyRun.entry;
     if (!entry?.waveId) {
       setCampaignMapError('The Weekly Run route is unavailable. Please reload and try again.');
+      setWeeklyRunLaunchError('The Weekly Run route is unavailable. Please reload and try again.');
       setCampaignMapStatus('launch-error');
       openCampaignMapRef.current();
       return;
@@ -4363,10 +4382,12 @@ const App: React.FC = () => {
       && attemptsRemaining <= 0
       && !serverCanVerifyUnknownWalletQuota
     ) {
-      setCampaignMapError(attemptPolicy.eventWide
+      const attemptsMessage = attemptPolicy.eventWide
         ? `All ${attemptPolicy.freeAttempts} event runs are used.`
         : `All ${WEEKLY_RUN_ATTEMPT_LIMIT} free Weekly Run attempts have been used. `
-          + 'Wait for the weekly reset to play another ranked run.');
+          + 'Wait for the weekly reset to play another ranked run.';
+      setCampaignMapError(attemptsMessage);
+      setWeeklyRunLaunchError(attemptsMessage);
       setCampaignMapStatus('launch-error');
       return;
     }
@@ -4394,7 +4415,9 @@ const App: React.FC = () => {
         weeklySquadStateRef.current = preparedAdmission;
         setWeeklySquadState(preparedAdmission);
       } catch (error) {
-        setCampaignMapError(error instanceof Error ? error.message : 'The Weekly Run could not start.');
+        const startMessage = error instanceof Error ? error.message : 'The Weekly Run could not start.';
+        setCampaignMapError(startMessage);
+        setWeeklyRunLaunchError(startMessage);
         setCampaignMapStatus('launch-error');
         openCampaignMapRef.current();
         return;
@@ -4404,6 +4427,7 @@ const App: React.FC = () => {
     const weeklyStreakForReservation = weeklySquadStateRef.current.weeklyCampaignStreak;
     if (!weeklyStreakForReservation || weeklyStreakForReservation.finalization.status !== 'active') {
       setCampaignMapError('The Weekly Run attempt could not be prepared. Please try again.');
+      setWeeklyRunLaunchError('The Weekly Run attempt could not be prepared. Please try again.');
       setCampaignMapStatus('launch-error');
       return;
     }
@@ -6046,8 +6070,17 @@ const App: React.FC = () => {
     setGameState(GameState.WAVE_COMPLETE);
   };
 
+  const campaignSaveFailed = Boolean(
+    isCompetitiveCampaignRun
+    && waveVictorySummary?.stageComplete
+    && campaignResultPresentation?.summaryId !== waveVictorySummary.id
+  );
   const continueAfterWaveVictory = () => {
     if (!waveVictorySummary) return;
+    if (isCompetitiveCampaignRun && campaignSaveFailed) {
+      retryGame();
+      return;
+    }
     if (isWeeklyCampaignRun) {
       setWaveVictorySummary(null);
       return;
@@ -6771,7 +6804,7 @@ const App: React.FC = () => {
         damageTaken,
         resultId: run.resultId
       },
-      { dailyLimit: bossArchiveDailyLimit }
+      { dailyLimit: bossArchiveDailyLimit, founderSandbox: isOwnerWallet }
     );
     if (!economy.result.accepted && !economy.result.duplicate) {
       if (economy.result.reason !== 'no-charges') return false;
@@ -7914,7 +7947,7 @@ const App: React.FC = () => {
   ) : null;
 
   const missionResultBanner = (
-    <div className="relative overflow-hidden border border-cyan-200/30 bg-[radial-gradient(circle_at_82%_48%,rgba(59,130,246,0.24),transparent_27%),linear-gradient(180deg,rgba(15,23,42,0.98),rgba(2,6,23,0.98))] px-4 py-3 shadow-[0_0_36px_rgba(34,211,238,0.12)] [clip-path:polygon(18px_0,calc(50%_-_26px)_0,calc(50%_-_16px)_8px,calc(50%_+_16px)_8px,calc(50%_+_26px)_0,calc(100%_-_18px)_0,100%_18px,100%_calc(100%_-_18px),calc(100%_-_18px)_100%,18px_100%,0_calc(100%_-_18px),0_18px)]">
+    <div className="sci-mission-record relative overflow-hidden border border-cyan-200/30 bg-[radial-gradient(circle_at_82%_48%,rgba(59,130,246,0.24),transparent_27%),linear-gradient(180deg,rgba(15,23,42,0.98),rgba(2,6,23,0.98))] px-4 py-3 shadow-[0_0_36px_rgba(34,211,238,0.12)] [clip-path:polygon(18px_0,calc(50%_-_26px)_0,calc(50%_-_16px)_8px,calc(50%_+_16px)_8px,calc(50%_+_26px)_0,calc(100%_-_18px)_0,100%_18px,100%_calc(100%_-_18px),calc(100%_-_18px)_100%,18px_100%,0_calc(100%_-_18px),0_18px)]">
       <div className="pointer-events-none absolute left-0 top-5 h-12 w-24 -translate-x-10 -skew-x-[24deg] border-y border-r border-yellow-200/35 bg-yellow-300/10" />
       <div className="pointer-events-none absolute right-0 top-5 h-12 w-24 translate-x-10 skew-x-[24deg] border-y border-l border-yellow-200/35 bg-yellow-300/10" />
       <div className="pointer-events-none absolute left-1/2 top-0 h-3 w-14 -translate-x-1/2 bg-yellow-300 shadow-[0_0_16px_rgba(250,204,21,0.55)] [clip-path:polygon(12%_0,88%_0,100%_50%,88%_100%,12%_100%,0_50%)]" />
@@ -8197,6 +8230,7 @@ const App: React.FC = () => {
             campaignSettlement={isCampaignRun && campaignResultPresentation?.summaryId === waveVictorySummary.id
               ? campaignResultPresentation.settlement
               : null}
+            campaignSaveFailed={campaignSaveFailed}
             guideRequiresHome={onboardingStepId === 'mission-home'}
             onOpenHangar={isCompetitiveCampaignRun ? openSquadHangar : undefined}
             onOpenCampaignMap={isCampaignRun
@@ -8313,6 +8347,8 @@ const App: React.FC = () => {
           onUpgradeMainShip={handleUpgradeMainShip}
           onDowngradeMainShip={handleDowngradeMainShip}
           isLoading={loadingLeaderboard}
+          leaderboardLoadError={leaderboardLoadError}
+          onRetryLeaderboard={() => retryLeaderboardRef.current?.()}
           proposals={fundingProposals}
           browseProposals={browseProposals}
           proposalReferences={proposalReferences}
@@ -8416,6 +8452,8 @@ const App: React.FC = () => {
             onUpgradeMainShip={handleUpgradeMainShip}
             onDowngradeMainShip={handleDowngradeMainShip}
             isLoading={loadingLeaderboard}
+            leaderboardLoadError={leaderboardLoadError}
+            onRetryLeaderboard={() => retryLeaderboardRef.current?.()}
             proposals={fundingProposals}
             browseProposals={browseProposals}
             proposalReferences={proposalReferences}
@@ -8515,32 +8553,36 @@ const App: React.FC = () => {
       {gameState === GameState.GAMEOVER && (
         <GameOverPresentation footer={gameOverContinueControls} campaignComplete={campaignCompletedRun}>
           {isBossArchiveRun ? (
-            <div className="sci-gameover-result-content relative z-10 grid gap-3 p-2 text-center">
-              <p className="font-mono text-[10px] font-black uppercase tracking-[0.18em] text-red-200">
-                Boss Archive / {activeBossArchiveRun?.difficultyId ?? 'easy'}
-              </p>
-              <h2 className="arcade-font text-2xl font-black uppercase tracking-widest text-white">
-                Challenge Failed
-              </h2>
-              {activeBossReplay ? (
-                <div className="mx-auto grid w-full max-w-xs grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 border border-cyan-200/25 bg-cyan-300/8 p-3 text-left">
-                  <img
-                    src={activeBossReplay.artUrl}
-                    alt=""
-                    className="h-[4.5rem] w-[4.5rem] object-contain [image-rendering:pixelated]"
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-black uppercase text-cyan-50">{activeBossReplay.label}</p>
-                    <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400">
-                      Mission {activeBossReplay.missionNumber} / {activeBossReplay.missionName}
-                    </p>
+            <div className="sci-gameover-result-content relative z-10 p-1 text-center">
+              <div className="sci-gameover-result-scroll grid gap-3 p-1">
+                <p className="font-mono text-[10px] font-black uppercase tracking-[0.18em] text-red-200">
+                  Boss Archive / {activeBossArchiveRun?.difficultyId ?? 'easy'}
+                </p>
+                <h2 className="arcade-font text-2xl font-black uppercase tracking-widest text-white">
+                  Challenge Failed
+                </h2>
+                {activeBossReplay ? (
+                  <div className="mx-auto grid w-full max-w-xs grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 border border-cyan-200/25 bg-cyan-300/8 p-3 text-left">
+                    <img
+                      src={activeBossReplay.artUrl}
+                      alt=""
+                      className="h-[4.5rem] w-[4.5rem] object-contain [image-rendering:pixelated]"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-black uppercase text-cyan-50">{activeBossReplay.label}</p>
+                      <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400">
+                        Mission {activeBossReplay.missionNumber} / {activeBossReplay.missionName}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ) : null}
-              <p className="text-xs font-semibold text-slate-300">
-                This fight used one daily charge and does not affect the weekly leaderboard.
-              </p>
-              <div className="grid gap-2">
+                ) : null}
+                <p className="text-xs font-semibold text-slate-300">
+                  {isOwnerWallet
+                    ? 'Founder test fight. This does not affect the weekly leaderboard.'
+                    : 'This fight used one daily charge and does not affect the weekly leaderboard.'}
+                </p>
+              </div>
+              <div className="sci-gameover-actions">
                 <button
                   type="button"
                   onClick={() => activeBossReplay && startBossArchiveFight(activeBossReplay, {
@@ -8548,46 +8590,49 @@ const App: React.FC = () => {
                     variantId: 'standard',
                     difficultyId: activeBossArchiveRun?.difficultyId ?? 'easy'
                   })}
-                  disabled={!activeBossReplay || bossArchiveDailyChargeStatus.remaining <= 0}
-                  className="scicon-btn min-h-11 w-full py-2.5 text-xs font-bold disabled:opacity-50"
+                  disabled={!activeBossReplay || (!isOwnerWallet && bossArchiveDailyChargeStatus.remaining <= 0)}
+                  className="scicon-btn sci-gameover-action min-h-11 w-full py-2.5 text-xs font-bold disabled:opacity-50"
                 >
                   RETRY BOSS
                 </button>
-                <button type="button" onClick={returnToBossArchive} className="scicon-btn min-h-11 w-full py-2.5 text-xs font-bold">
+                <button type="button" onClick={returnToBossArchive} className="scicon-btn sci-gameover-action min-h-11 w-full py-2.5 text-xs font-bold">
                   BOSS ARCHIVE
                 </button>
-                <button type="button" onClick={returnToMainMenu} className="scicon-btn scicon-btn-secondary min-h-11 w-full py-2.5 text-xs font-bold text-gray-300">
+                <button type="button" onClick={returnToMainMenu} className="scicon-btn scicon-btn-secondary sci-gameover-action min-h-11 w-full py-2.5 text-xs font-bold text-gray-300">
                   MAIN MENU
                 </button>
               </div>
             </div>
           ) : isCampaignBranchRun ? (
-            <div className="sci-gameover-result-content relative z-10 grid gap-3 p-2 text-center">
-              <p className="font-mono text-[10px] font-black uppercase tracking-[0.18em] text-cyan-200">
-                Optional Mastery Route
-              </p>
-              <h2 className="arcade-font text-2xl font-black uppercase tracking-widest text-white">
-                Supply Signal Lost
-              </h2>
-              <div className="mx-auto w-full max-w-xs border border-cyan-200/25 bg-cyan-300/8 p-3">
-                <p className="text-sm font-black uppercase text-cyan-50">
-                  {activeCampaignBranch?.displayName ?? 'Research Supply Drop'}
+            <div className="sci-gameover-result-content relative z-10 p-1 text-center">
+              <div className="sci-gameover-result-scroll grid gap-3 p-1">
+                <p className="font-mono text-[10px] font-black uppercase tracking-[0.18em] text-cyan-200">
+                  Optional Mastery Route
                 </p>
-                <p className="mt-2 text-[10px] font-bold leading-relaxed text-slate-300">
-                  Provisional Tokens were discarded. This optional route remains available and your main Mission checkpoint was not changed.
-                </p>
+                <h2 className="arcade-font text-2xl font-black uppercase tracking-widest text-white">
+                  Supply Signal Lost
+                </h2>
+                <div className="mx-auto w-full max-w-xs border border-cyan-200/25 bg-cyan-300/8 p-3">
+                  <p className="text-sm font-black uppercase text-cyan-50">
+                    {activeCampaignBranch?.displayName ?? 'Research Supply Drop'}
+                  </p>
+                  <p className="mt-2 text-[10px] font-bold leading-relaxed text-slate-300">
+                    Provisional Tokens were discarded. This optional route remains available and your main Mission checkpoint was not changed.
+                  </p>
+                </div>
               </div>
-              <div className="grid gap-2">
-                <PixelActionButton tone="green" ready shine onClick={retryGame} className="min-h-11 w-full">
+              <div className="sci-gameover-actions">
+                <PixelActionButton tone="green" ready shine onClick={retryGame} className="sci-gameover-action min-h-11 w-full">
                   Retry Supply Drop
                 </PixelActionButton>
-                <PixelActionButton tone="neutral" onClick={() => { void returnToCampaignMapAfterBranchAttempt(); }} className="min-h-11 w-full">
+                <PixelActionButton tone="neutral" onClick={() => { void returnToCampaignMapAfterBranchAttempt(); }} className="sci-gameover-action min-h-11 w-full">
                   Return to Campaign Map
                 </PixelActionButton>
               </div>
             </div>
           ) : (
-            <div className="sci-gameover-result-content relative z-10 grid gap-2 p-1 text-center">
+            <div className="sci-gameover-result-content relative z-10 p-1 text-center">
+              <div className="sci-gameover-result-scroll">
               {weeklyRunResultSummary ? (
                 <div className="sci-weekly-run-result">
                   <p className="sci-weekly-run-result__eyebrow">Weekly Run</p>
@@ -8608,7 +8653,6 @@ const App: React.FC = () => {
                 </div>
               ) : null}
               {weeklyRunResultSummary ? null : missionResultBanner}
-              {weeklyRunResultSummary ? null : rankedHook}
 
               {showNameInput ? (
                 <>
@@ -8677,15 +8721,19 @@ const App: React.FC = () => {
                         Global score saved
                       </p>
                     ) : null}
-                    <div className="sci-gameover-actions">
-                      <button type="button" onClick={retryGame} className="scicon-btn sci-gameover-action sci-gameover-action--retry">
-                        {weeklyUnscoredDeath ? 'PLAY RANKED' : isWeeklyCampaignRun ? 'NEW WEEKLY RUN' : 'RETRY MISSION'}
-                      </button>
-                      <button type="button" onClick={openSquadHangar} className="scicon-btn sci-gameover-action sci-gameover-action--hangar">HANGAR</button>
-                      <button type="button" onClick={resetGame} className="scicon-btn sci-gameover-action sci-gameover-action--home">MAIN MENU</button>
-                    </div>
                   </div>
                 </>
+              )}
+              </div>
+              {weeklyRunResultSummary || showNameInput ? null : rankedHook}
+              {showNameInput ? null : (
+                <div className="sci-gameover-actions">
+                  <button type="button" onClick={retryGame} className="scicon-btn sci-gameover-action sci-gameover-action--retry">
+                    {weeklyUnscoredDeath ? 'PLAY RANKED' : isWeeklyCampaignRun ? 'NEW WEEKLY RUN' : 'RETRY MISSION'}
+                  </button>
+                  <button type="button" onClick={openSquadHangar} className="scicon-btn sci-gameover-action sci-gameover-action--hangar">HANGAR</button>
+                  <button type="button" onClick={resetGame} className="scicon-btn sci-gameover-action sci-gameover-action--home">MAIN MENU</button>
+                </div>
               )}
             </div>
           )}

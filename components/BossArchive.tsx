@@ -61,6 +61,7 @@ export interface BossArchiveProps {
   progress?: BossArchiveProgress;
   dailyChargeStatus?: BossArchiveDailyChargeStatus;
   dailyChallenge?: BossArchiveDailyChallengeState;
+  founderSandbox?: boolean;
   presentations?: Readonly<Record<string, BossArchivePresentation>>;
   records?: Readonly<Record<string, BossArchiveBossRecord>>;
   result?: BossArchiveResult | null;
@@ -119,7 +120,8 @@ const toDailyChallengeState = (
     limit: status.limit,
     remaining: status.remaining,
     resetLabel: formatResetLabel(status.resetsAt, now),
-    available: true
+    available: true,
+    unlimited: false
   } : undefined;
 };
 
@@ -242,6 +244,7 @@ const BossArchive: React.FC<BossArchiveProps> = ({
   progress,
   dailyChargeStatus,
   dailyChallenge,
+  founderSandbox = false,
   presentations,
   records,
   result,
@@ -304,12 +307,15 @@ const BossArchive: React.FC<BossArchiveProps> = ({
     () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
   );
   const selectedItem = archiveItems[selectedIndex] ?? archiveItems[0];
-  const challenge = toDailyChallengeState(
-    progress,
-    dailyChargeStatus,
-    dailyChallenge,
-    resetClock
-  );
+  const challenge = (() => {
+    const next = toDailyChallengeState(
+      progress,
+      dailyChargeStatus,
+      dailyChallenge,
+      resetClock
+    );
+    return founderSandbox && next ? { ...next, unlimited: true } : next;
+  })();
   const challengeDisabledReason = getBossArchiveChallengeDisabledReason(selectedItem, challenge)
     ?? (!onLaunch ? 'Boss Archive launching is not connected yet.' : null);
   const unlockedCount = archiveItems.filter((item) => item.unlocked).length;
@@ -513,10 +519,10 @@ const BossArchive: React.FC<BossArchiveProps> = ({
           </div>
           <div className="boss-archive-header__status">
             <span><small>Recovered</small><b>{unlockedCount} / {archiveItems.length || unlockedCount}</b></span>
-            <span data-empty={challenge?.remaining === 0 ? 'true' : 'false'}>
+            <span data-empty={!challenge?.unlimited && challenge?.remaining === 0 ? 'true' : 'false'}>
               <small>Daily charges</small>
-              <b>{challenge ? `${challenge.remaining} / ${challenge.limit}` : '-- / --'}</b>
-              <em>{challenge?.resetLabel ?? 'Profile link pending'}</em>
+              <b>{challenge?.unlimited ? 'Open' : challenge ? `${challenge.remaining} / ${challenge.limit}` : '-- / --'}</b>
+              <em>{challenge?.unlimited ? 'Founder access' : challenge?.resetLabel ?? 'Profile link pending'}</em>
             </span>
           </div>
         </header>
@@ -623,7 +629,9 @@ const BossArchive: React.FC<BossArchiveProps> = ({
               </PixelActionButton>
             </div>
             <p className="boss-archive-action__note" role="status">
-              {challengeDisabledReason ?? `${selectedDifficulty.description} Each fight costs 1 daily charge.`}
+              {challengeDisabledReason ?? (challenge?.unlimited
+                ? `${selectedDifficulty.description} Founder fights do not spend a daily charge.`
+                : `${selectedDifficulty.description} Each fight costs 1 daily charge.`)}
             </p>
             {launchError ? (
               <p className="boss-archive-action__error" role="alert">{launchError}</p>
