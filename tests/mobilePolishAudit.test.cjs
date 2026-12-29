@@ -122,7 +122,20 @@ test('campaign victory cannot continue when the clear was not saved', () => {
   const app = read('App.tsx');
   const overlay = read('components', 'WaveVictoryOverlay.tsx');
   assert.match(app, /campaignSaveFailed/);
-  assert.match(app, /if \(isCampaignRun && campaignSaveFailed\) \{\s*retryGame\(\);/);
+  assert.match(app, /if \(isCompetitiveCampaignRun && campaignSaveFailed\) \{\s*retryGame\(\);/);
+  assert.doesNotMatch(app, /const campaignSaveFailed = Boolean\(\s*isCampaignRun/);
   assert.match(overlay, /campaignSaveFailed/);
   assert.match(overlay, /prefix: 'Retry', target: 'Mission'/);
+});
+
+test('archive and optional-route defeat screens keep their exit actions reachable', () => {
+  const app = read('App.tsx');
+  const archive = app.match(/\{isBossArchiveRun \? \([\s\S]*?\) : isCampaignBranchRun \?/)?.[0] || '';
+  const branch = app.match(/\) : isCampaignBranchRun \? \([\s\S]*?\) : \(/)?.[0] || '';
+  assert.match(archive, /sci-gameover-result-scroll/);
+  assert.match(archive, /sci-gameover-actions/);
+  assert.match(archive, /MAIN MENU/);
+  assert.match(branch, /sci-gameover-result-scroll/);
+  assert.match(branch, /sci-gameover-actions/);
+  assert.match(branch, /Return to Campaign Map/);
 });

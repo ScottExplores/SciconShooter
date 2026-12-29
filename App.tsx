@@ -6071,13 +6071,13 @@ const App: React.FC = () => {
   };
 
   const campaignSaveFailed = Boolean(
-    isCampaignRun
+    isCompetitiveCampaignRun
     && waveVictorySummary?.stageComplete
     && campaignResultPresentation?.summaryId !== waveVictorySummary.id
   );
   const continueAfterWaveVictory = () => {
     if (!waveVictorySummary) return;
-    if (isCampaignRun && campaignSaveFailed) {
+    if (isCompetitiveCampaignRun && campaignSaveFailed) {
       retryGame();
       return;
     }
@@ -8553,34 +8553,36 @@ const App: React.FC = () => {
       {gameState === GameState.GAMEOVER && (
         <GameOverPresentation footer={gameOverContinueControls} campaignComplete={campaignCompletedRun}>
           {isBossArchiveRun ? (
-            <div className="sci-gameover-result-content relative z-10 grid gap-3 p-2 text-center">
-              <p className="font-mono text-[10px] font-black uppercase tracking-[0.18em] text-red-200">
-                Boss Archive / {activeBossArchiveRun?.difficultyId ?? 'easy'}
-              </p>
-              <h2 className="arcade-font text-2xl font-black uppercase tracking-widest text-white">
-                Challenge Failed
-              </h2>
-              {activeBossReplay ? (
-                <div className="mx-auto grid w-full max-w-xs grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 border border-cyan-200/25 bg-cyan-300/8 p-3 text-left">
-                  <img
-                    src={activeBossReplay.artUrl}
-                    alt=""
-                    className="h-[4.5rem] w-[4.5rem] object-contain [image-rendering:pixelated]"
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-black uppercase text-cyan-50">{activeBossReplay.label}</p>
-                    <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400">
-                      Mission {activeBossReplay.missionNumber} / {activeBossReplay.missionName}
-                    </p>
+            <div className="sci-gameover-result-content relative z-10 p-1 text-center">
+              <div className="sci-gameover-result-scroll grid gap-3 p-1">
+                <p className="font-mono text-[10px] font-black uppercase tracking-[0.18em] text-red-200">
+                  Boss Archive / {activeBossArchiveRun?.difficultyId ?? 'easy'}
+                </p>
+                <h2 className="arcade-font text-2xl font-black uppercase tracking-widest text-white">
+                  Challenge Failed
+                </h2>
+                {activeBossReplay ? (
+                  <div className="mx-auto grid w-full max-w-xs grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 border border-cyan-200/25 bg-cyan-300/8 p-3 text-left">
+                    <img
+                      src={activeBossReplay.artUrl}
+                      alt=""
+                      className="h-[4.5rem] w-[4.5rem] object-contain [image-rendering:pixelated]"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-black uppercase text-cyan-50">{activeBossReplay.label}</p>
+                      <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400">
+                        Mission {activeBossReplay.missionNumber} / {activeBossReplay.missionName}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ) : null}
-              <p className="text-xs font-semibold text-slate-300">
-                {isOwnerWallet
-                  ? 'Founder test fight. This does not affect the weekly leaderboard.'
-                  : 'This fight used one daily charge and does not affect the weekly leaderboard.'}
-              </p>
-              <div className="grid gap-2">
+                ) : null}
+                <p className="text-xs font-semibold text-slate-300">
+                  {isOwnerWallet
+                    ? 'Founder test fight. This does not affect the weekly leaderboard.'
+                    : 'This fight used one daily charge and does not affect the weekly leaderboard.'}
+                </p>
+              </div>
+              <div className="sci-gameover-actions">
                 <button
                   type="button"
                   onClick={() => activeBossReplay && startBossArchiveFight(activeBossReplay, {
@@ -8589,39 +8591,41 @@ const App: React.FC = () => {
                     difficultyId: activeBossArchiveRun?.difficultyId ?? 'easy'
                   })}
                   disabled={!activeBossReplay || (!isOwnerWallet && bossArchiveDailyChargeStatus.remaining <= 0)}
-                  className="scicon-btn min-h-11 w-full py-2.5 text-xs font-bold disabled:opacity-50"
+                  className="scicon-btn sci-gameover-action min-h-11 w-full py-2.5 text-xs font-bold disabled:opacity-50"
                 >
                   RETRY BOSS
                 </button>
-                <button type="button" onClick={returnToBossArchive} className="scicon-btn min-h-11 w-full py-2.5 text-xs font-bold">
+                <button type="button" onClick={returnToBossArchive} className="scicon-btn sci-gameover-action min-h-11 w-full py-2.5 text-xs font-bold">
                   BOSS ARCHIVE
                 </button>
-                <button type="button" onClick={returnToMainMenu} className="scicon-btn scicon-btn-secondary min-h-11 w-full py-2.5 text-xs font-bold text-gray-300">
+                <button type="button" onClick={returnToMainMenu} className="scicon-btn scicon-btn-secondary sci-gameover-action min-h-11 w-full py-2.5 text-xs font-bold text-gray-300">
                   MAIN MENU
                 </button>
               </div>
             </div>
           ) : isCampaignBranchRun ? (
-            <div className="sci-gameover-result-content relative z-10 grid gap-3 p-2 text-center">
-              <p className="font-mono text-[10px] font-black uppercase tracking-[0.18em] text-cyan-200">
-                Optional Mastery Route
-              </p>
-              <h2 className="arcade-font text-2xl font-black uppercase tracking-widest text-white">
-                Supply Signal Lost
-              </h2>
-              <div className="mx-auto w-full max-w-xs border border-cyan-200/25 bg-cyan-300/8 p-3">
-                <p className="text-sm font-black uppercase text-cyan-50">
-                  {activeCampaignBranch?.displayName ?? 'Research Supply Drop'}
+            <div className="sci-gameover-result-content relative z-10 p-1 text-center">
+              <div className="sci-gameover-result-scroll grid gap-3 p-1">
+                <p className="font-mono text-[10px] font-black uppercase tracking-[0.18em] text-cyan-200">
+                  Optional Mastery Route
                 </p>
-                <p className="mt-2 text-[10px] font-bold leading-relaxed text-slate-300">
-                  Provisional Tokens were discarded. This optional route remains available and your main Mission checkpoint was not changed.
-                </p>
+                <h2 className="arcade-font text-2xl font-black uppercase tracking-widest text-white">
+                  Supply Signal Lost
+                </h2>
+                <div className="mx-auto w-full max-w-xs border border-cyan-200/25 bg-cyan-300/8 p-3">
+                  <p className="text-sm font-black uppercase text-cyan-50">
+                    {activeCampaignBranch?.displayName ?? 'Research Supply Drop'}
+                  </p>
+                  <p className="mt-2 text-[10px] font-bold leading-relaxed text-slate-300">
+                    Provisional Tokens were discarded. This optional route remains available and your main Mission checkpoint was not changed.
+                  </p>
+                </div>
               </div>
-              <div className="grid gap-2">
-                <PixelActionButton tone="green" ready shine onClick={retryGame} className="min-h-11 w-full">
+              <div className="sci-gameover-actions">
+                <PixelActionButton tone="green" ready shine onClick={retryGame} className="sci-gameover-action min-h-11 w-full">
                   Retry Supply Drop
                 </PixelActionButton>
-                <PixelActionButton tone="neutral" onClick={() => { void returnToCampaignMapAfterBranchAttempt(); }} className="min-h-11 w-full">
+                <PixelActionButton tone="neutral" onClick={() => { void returnToCampaignMapAfterBranchAttempt(); }} className="sci-gameover-action min-h-11 w-full">
                   Return to Campaign Map
                 </PixelActionButton>
               </div>
