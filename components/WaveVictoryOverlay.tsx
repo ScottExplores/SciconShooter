@@ -12,6 +12,7 @@ export interface WaveVictoryOverlayProps {
   onContinue: () => void;
   bossArchiveReplay?: boolean;
   campaignSettlement?: CampaignCompletionSettlement | null;
+  campaignSaveFailed?: boolean;
   guideRequiresHome?: boolean;
   onOpenHangar?: () => void;
   onOpenCampaignMap?: () => void;
@@ -34,6 +35,7 @@ const WaveVictoryOverlay: React.FC<WaveVictoryOverlayProps> = ({
   onContinue,
   bossArchiveReplay = false,
   campaignSettlement = null,
+  campaignSaveFailed = false,
   guideRequiresHome = false,
   onOpenHangar,
   onOpenCampaignMap,
@@ -75,14 +77,18 @@ const WaveVictoryOverlay: React.FC<WaveVictoryOverlayProps> = ({
     : campaignComplete
       ? 'All 20 missions cleared'
       : `Mission ${summary.stage} cleared`;
-  const primaryAction = bossArchiveReplay
+  const primaryAction = campaignSaveFailed
+    ? { prefix: 'Retry', target: 'Mission' }
+    : bossArchiveReplay
     ? { prefix: 'Return to', target: 'Boss Archive' }
     : campaignComplete
       ? { prefix: 'Open', target: 'Campaign Map' }
       : routeChoice
         ? { prefix: 'Choose', target: 'Route' }
         : { prefix: 'Continue', target: `Mission ${summary.nextStage}` };
-  const recordStatus = bossArchiveReplay
+  const recordStatus = campaignSaveFailed
+    ? 'Clear was not saved'
+    : bossArchiveReplay
     ? 'Archive challenge cleared'
     : !campaignSettlement
       ? campaignComplete

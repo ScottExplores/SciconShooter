@@ -172,7 +172,7 @@ test('leaderboard rejects a score finished at the SciCon Big Event close', async
         receiptToken: makeReceipt(crypto.randomUUID(), {
           startedAt: finishedAt - 60_000,
           finishedAt,
-          expiresAt: finishedAt + 60_000
+          expiresAt: Date.now() + 60_000
         })
       },
       headers: {},

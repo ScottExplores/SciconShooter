@@ -57,6 +57,11 @@ test('project wallet can practice every authored Boss Archive encounter without 
   );
   assert.doesNotMatch(appSource, /recordBossVictory\(current,[^)]*isOwnerWallet/);
   assert.match(appSource, /const isNonCompetitiveRun = isFounderSandboxRun \|\| isBossArchiveRun/);
+  assert.match(appSource, /&& !isOwnerWallet\s*&& getBossArchiveDailyChargeStatus\(/);
+  assert.match(appSource, /founderSandbox: isOwnerWallet/);
+  assert.match(appSource, /\(isOwnerWallet && requestedCampaignBranch\)\s*\|\| canLaunchCampaignBranch\(/);
+  assert.match(startScreenSource, /founderSandbox=\{founderSandbox\}/);
+  assert.match(appSource, /disabled=\{!activeBossReplay \|\| \(!isOwnerWallet && bossArchiveDailyChargeStatus\.remaining <= 0\)\}/);
 });
 
 test('engine test mode preserves lives and supports stage and authored-climax jumps', () => {

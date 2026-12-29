@@ -50,6 +50,6 @@ test('a late cutoff capture fails closed and later invocations run recent-week r
   );
   assert.match(
     source,
-    /if \(snapshot\.captured\)[\s\S]*if \(snapshot\.captureAttempted\)[\s\S]*return sendJson\(res, 409, snapshot\);[\s\S]*ensureRecentWeeklyCompetitions/
+    /if \(snapshot\.captured\)[\s\S]*if \(snapshot\.captureAttempted\)[\s\S]*return sendJson\(res, 409, \{ \.\.\.snapshot, eventPayout \}\);[\s\S]*ensureRecentWeeklyCompetitions/
   );
 });

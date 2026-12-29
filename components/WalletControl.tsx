@@ -70,7 +70,7 @@ export const WalletControl: React.FC<WalletControlProps> = ({
           }
           setIsMenuOpen((current) => !current);
         }}
-        className="rounded-full border border-cyan-300/40 bg-black/75 px-4 py-2 text-[11px] font-black uppercase tracking-[0.16em] text-cyan-100 shadow-[0_0_24px_rgba(34,211,238,0.18)] backdrop-blur-md transition hover:border-cyan-100 disabled:cursor-wait disabled:opacity-70"
+        className="min-h-11 rounded-full border border-cyan-300/40 bg-black/75 px-4 py-2 text-[11px] font-black uppercase tracking-[0.16em] text-cyan-100 shadow-[0_0_24px_rgba(34,211,238,0.18)] backdrop-blur-md transition hover:border-cyan-100 disabled:cursor-wait disabled:opacity-70"
         disabled={wallet.status === 'connecting'}
         aria-label={isConnected ? `${wallet.connectorName || 'Wallet'} ${wallet.address}. Open wallet menu` : 'Connect Wallet'}
         aria-controls={isConnected ? menuId : undefined}

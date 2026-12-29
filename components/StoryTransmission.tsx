@@ -35,19 +35,23 @@ const StoryTransmission: React.FC<StoryTransmissionProps> = ({ beat, onComplete 
   useEffect(() => {
     if (!vaultUnsealed || isComplete) return;
 
-    const timer = window.setTimeout(() => {
-      setVisibleCount((count) => {
-        const next = Math.min(beat.text.length, count + 1);
-        const char = beat.text[next - 1];
-        if (char && char.trim() && next % 2 === 0) {
-          audioService.playDialogBlip();
-        }
-        return next;
-      });
-    }, 24);
-
-    return () => window.clearTimeout(timer);
-  }, [beat.text, isComplete, vaultUnsealed, visibleCount]);
+    // Advance by elapsed time so a busy game loop cannot stretch the
+    // transmission into a minute-long "Receiving transmission" stall.
+    const startedAt = performance.now();
+    let frame = 0;
+    let lastBlipAt = 0;
+    const tick = (now: number) => {
+      const next = Math.min(beat.text.length, Math.floor((now - startedAt) / 24) + 1);
+      setVisibleCount((count) => (next > count ? next : count));
+      if (next > lastBlipAt && next % 2 === 0) {
+        lastBlipAt = next;
+        audioService.playDialogBlip();
+      }
+      if (next < beat.text.length) frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [beat.text, isComplete, vaultUnsealed]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

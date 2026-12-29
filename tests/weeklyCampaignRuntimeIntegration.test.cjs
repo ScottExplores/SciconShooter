@@ -58,6 +58,8 @@ test('the Weekly Run is a home-screen mode and no longer clutters the Campaign M
   const bareReturns = (entryBody.match(/^\s*return;$/gm) ?? []).length;
   const explainedReturns = (entryBody.match(/setCampaignMapError\(/g) ?? []).length;
   assert.ok(explainedReturns >= bareReturns - 1, 'home Weekly Run refusals are explained');
+  const homeVisibleErrors = (entryBody.match(/setWeeklyRunLaunchError\(/g) ?? []).length;
+  assert.ok(homeVisibleErrors >= explainedReturns, 'home Weekly Run refusals stay visible on Home');
 });
 
 test('App runs weekly streaks through direct graph routing and the existing leaderboard flow without Campaign rewards', () => {

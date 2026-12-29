@@ -160,7 +160,6 @@
 .sci-gameover-window-hover {
   position: absolute;
   inset: 0;
-  animation: sciGameOverWindowHover 2.3s ease-in-out 1.3s infinite alternate;
 }
 
 .sci-gameover-window {
@@ -199,8 +198,7 @@
   inset: 11% 14% 10%;
   z-index: 3;
   min-width: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden;
   padding: 2px 4px 8px;
   scrollbar-color: rgba(103, 232, 249, 0.56) rgba(15, 23, 42, 0.68);
   scrollbar-width: thin;
@@ -209,8 +207,47 @@
 }
 
 .sci-gameover-result-content {
+  display: flex;
+  height: 100%;
   min-height: 100%;
+  flex-direction: column;
   align-content: start;
+  gap: 0.45rem;
+}
+
+.sci-gameover-result-scroll {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-top: 6px;
+}
+
+.sci-gameover-result-scroll .text-3xl {
+  font-size: 1.35rem;
+  line-height: 1.05;
+}
+
+.sci-gameover-result-scroll .sci-mission-record {
+  padding: 0.55rem 0.7rem 0.28rem;
+}
+
+.sci-gameover-result-scroll .sci-mission-record > .relative:first-of-type {
+  padding-top: 0.45rem;
+}
+
+.sci-gameover-result-scroll .sci-mission-record h2 {
+  margin-top: 0.08rem;
+  font-size: 0.88rem;
+}
+
+.sci-gameover-result-scroll .sci-mission-record .mt-2 {
+  margin-top: 0.18rem;
+  padding-top: 0.18rem;
+}
+
+.sci-ranked-hook {
+  flex: none;
 }
 
 .sci-gameover-result-content form {
@@ -224,14 +261,15 @@
 
 .sci-gameover-actions {
   display: grid;
-  gap: 8px;
+  flex: none;
+  gap: 6px;
   width: 100%;
 }
 
 .sci-gameover-action {
   position: relative;
   min-width: 0;
-  min-height: 46px;
+  min-height: 44px;
   overflow: hidden;
   border: 1px solid transparent;
   padding: 10px 16px;
@@ -421,13 +459,25 @@
 
 }
 
-@media (max-height: 760px) {
+@media (max-height: 920px) {
   .sci-gameover-window__content {
-    inset-block: 10% 9%;
+    inset-block: 9% 8%;
   }
 
   .sci-gameover-result-content {
-    gap: 0.35rem;
+    gap: 0.28rem;
+  }
+
+  .sci-gameover-result-scroll .text-3xl {
+    font-size: 1.2rem;
+  }
+
+  .sci-gameover-result-scroll .sci-mission-record h2 {
+    font-size: 0.78rem;
+  }
+
+  .sci-ranked-hook__banner {
+    display: none;
   }
 }
 
@@ -465,10 +515,10 @@
 
 .sci-ranked-hook__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: .6rem;
-  padding: .38rem .5rem .38rem .75rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: .35rem;
+  padding: .32rem .55rem .42rem;
   border: 1px solid rgb(250 204 21 / .5);
   background:
     radial-gradient(ellipse at 20% 50%, rgb(250 204 21 / .16), transparent 60%),
@@ -479,17 +529,20 @@
 }
 
 .sci-ranked-hook__place {
-  display: grid;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem;
   margin: 0;
   line-height: 1;
 }
 
 .sci-ranked-hook__place small {
   color: rgb(186 230 253 / .82);
-  font-size: .52rem;
+  font-size: .5rem;
   font-weight: 900;
-  line-height: 1.1;
-  letter-spacing: .14em;
+  line-height: 1.15;
+  letter-spacing: .04em;
   white-space: nowrap;
   text-transform: uppercase;
 }
@@ -504,11 +557,18 @@
 }
 
 .sci-ranked-hook__play {
-  min-height: 2.4rem;
-  min-width: 7.6rem;
+  width: 100%;
+  min-height: 2.75rem;
+  min-width: 0;
+  padding-inline: .8rem;
   font-size: .72rem;
-  letter-spacing: .08em;
+  letter-spacing: .06em;
   text-transform: uppercase;
+}
+
+.sci-ranked-hook__play .sci-pixel-action__content {
+  overflow: visible;
+  white-space: nowrap;
 }
 
 /* Weekly death before Depth 1 clears: nothing to submit, one short line. */

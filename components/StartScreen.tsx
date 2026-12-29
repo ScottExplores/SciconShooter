@@ -115,6 +115,8 @@ interface StartScreenProps {
   shipUnlocks: PlayerShipUnlocks;
   onSelectShip: (shipId: PlayerShipId) => void;
   isLoading: boolean;
+  leaderboardLoadError?: boolean;
+  onRetryLeaderboard?: () => void;
   proposals: ResearchHubProposal[];
   /** Still-open proposals for hangar browsing. The picker keeps `proposals`. */
   browseProposals?: ResearchHubProposal[];
@@ -450,7 +452,7 @@ const FirstPlaceLivingRow = ({
         <span className="sci-first-place-row__rank"><strong>1</strong><small>Champion</small></span>
         <span className="sci-first-place-row__identity">
           <strong>{entry?.name ?? 'First place open'}</strong>
-          <small>{entry ? (entry.proposalTitle ?? `Mission ${entry.wave ?? '-'}`) : 'Be the first pilot on the board'}</small>
+          <small>{entry ? (entry.proposalTitle ?? `Mission ${entry.wave ?? '-'}`) : 'Open slot'}</small>
         </span>
         <span className="sci-first-place-row__score"><strong>{formatNumber(entry?.score)}</strong><small>Points</small></span>
       </span>
@@ -795,6 +797,8 @@ const StartScreen: React.FC<StartScreenProps> = ({
   shipUnlocks,
   onSelectShip,
   isLoading,
+  leaderboardLoadError = false,
+  onRetryLeaderboard,
   proposals,
   browseProposals = proposals,
   proposalReferences = [],
@@ -2206,7 +2210,22 @@ const StartScreen: React.FC<StartScreenProps> = ({
           </div>
         )}
 
-        {!isLoading && showsLeaderboard && visibleLeaderboard.length === 0 && (
+        {!isLoading && showsLeaderboard && leaderboardLoadError && visibleLeaderboard.length === 0 && (
+          <div className="rounded-[6px] border border-cyan-300/15 bg-cyan-300/8 p-4 text-sm text-slate-200">
+            <p>Leaderboard did not load.</p>
+            {onRetryLeaderboard ? (
+              <button
+                type="button"
+                onClick={onRetryLeaderboard}
+                className="mt-3 min-h-11 border border-cyan-200/35 bg-cyan-300/12 px-3 text-[0.68rem] font-black uppercase tracking-[0.12em] text-cyan-50"
+              >
+                Try again
+              </button>
+            ) : null}
+          </div>
+        )}
+
+        {!isLoading && showsLeaderboard && !leaderboardLoadError && visibleLeaderboard.length === 0 && (
           <div className="rounded-[6px] border border-cyan-300/15 bg-cyan-300/8 p-4 text-sm text-slate-200">
             No scores yet. Start a mission and claim the board.
           </div>
@@ -2706,6 +2725,7 @@ const StartScreen: React.FC<StartScreenProps> = ({
           selectedEncounterId={permanentSquadState.bossArchive.lastSelectedEventId}
           progress={permanentSquadState.bossArchive}
           dailyChargeStatus={bossArchiveDailyChargeStatus}
+          founderSandbox={founderSandbox}
           result={bossArchiveResult}
           onDismissResult={onDismissBossArchiveResult}
           launchError={bossArchiveLaunchError}

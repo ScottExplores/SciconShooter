@@ -403,6 +403,40 @@ test('developer simulation helpers become inert immediately after founder author
   assert.equal(preview.challengeRewardCoins, 0);
 });
 
+test('founder sandbox can launch a locked boss without spending a daily charge', () => {
+  const now = new Date('2026-07-26T10:00:00.000Z');
+  const locked = progression.createBossArchiveProgress([], [], now);
+  const blocked = progression.beginBossArchiveFight(locked, {
+    eventId: 'boss-one',
+    difficultyId: 'easy',
+    attemptId: 'boss-archive:founder-1'
+  }, { now });
+  assert.equal(blocked.accepted, false);
+  assert.equal(blocked.reason, 'locked-boss');
+
+  const launched = progression.beginBossArchiveFight(locked, {
+    eventId: 'boss-one',
+    difficultyId: 'easy',
+    attemptId: 'boss-archive:founder-1'
+  }, { now, founderSandbox: true });
+  assert.equal(launched.accepted, true);
+  assert.equal(launched.chargeConsumed, false);
+  assert.equal(launched.state.dailyAttempts.attemptsUsed, 0);
+  assert.equal(launched.state.unlockedEventIds.includes('boss-one'), false);
+
+  const settled = progression.recordBossArchiveFightResult(launched.state, {
+    eventId: 'boss-one',
+    mode: 'challenge',
+    difficultyId: 'easy',
+    victory: true,
+    clearTimeMs: 40_000,
+    damageTaken: 0,
+    resultId: 'boss-archive:founder-1'
+  }, { now, founderSandbox: true });
+  assert.equal(settled.accepted, true);
+  assert.equal(settled.state.unlockedEventIds.includes('boss-one'), false);
+});
+
 test('economy integration delegates rewards to the existing weekly coin ledger', () => {
   const source = fs.readFileSync(path.join(root, 'services', 'rewardProgression.ts'), 'utf8');
   assert.match(source, /beginBossArchiveFightEconomy/);

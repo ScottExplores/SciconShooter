@@ -834,8 +834,8 @@
       }
 
       .sci-ship-carousel--compact .sci-ship-carousel-control {
-        width: 34px;
-        height: 34px;
+        width: 44px;
+        height: 44px;
       }
 
       .sci-ship-carousel--compact .sci-ship-carousel-lock {
@@ -1201,9 +1201,9 @@
         position: absolute;
         z-index: 2;
         top: 31%;
-        right: 18.5%;
+        right: 15.5%;
         bottom: 25%;
-        left: 18.5%;
+        left: 15.5%;
         display: grid;
         grid-template-columns: auto minmax(0, 1fr) auto;
         align-items: center;
@@ -1240,12 +1240,23 @@
       .sci-first-place-row__identity strong {
         overflow: hidden;
         color: #fff;
-        font-size: clamp(0.76rem, 3.2vw, 1.35rem);
+        font-size: clamp(0.68rem, 2.8vw, 1.2rem);
         font-weight: 950;
         line-height: 1.05;
         text-overflow: ellipsis;
         text-transform: uppercase;
         white-space: nowrap;
+      }
+
+      @media (max-width: 380px) {
+        .sci-first-place-row__content {
+          right: 13.5%;
+          left: 13.5%;
+        }
+
+        .sci-first-place-row__identity strong {
+          font-size: 0.62rem;
+        }
       }
 
       .sci-first-place-row__identity small { margin-top: 0.2rem; color: #bae6fd; }

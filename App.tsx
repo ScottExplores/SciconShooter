@@ -763,6 +763,8 @@ const App: React.FC = () => {
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [monthlyLeaderboard, setMonthlyLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [rankedBoardLoaded, setRankedBoardLoaded] = useState(false);
+  const [leaderboardLoadError, setLeaderboardLoadError] = useState(false);
+  const retryLeaderboardRef = useRef<(() => void) | null>(null);
   const [weeklyRecoveryLeaderboard, setWeeklyRecoveryLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [archivedWinners, setArchivedWinners] = useState<ArchivedWinner[]>([]);
   const [weeklyPresentationTime, setWeeklyPresentationTime] = useState(() => Date.now());
@@ -1522,7 +1524,9 @@ const App: React.FC = () => {
       const founderLocked = progress.founderLockedBranchIds.includes(branch.branchId);
       const claimed = !founderLocked && progress.claimedBranchIds.includes(branch.branchId);
       const completed = !founderLocked && progress.completedBranchIds.includes(branch.branchId);
-      const unlocked = !founderLocked && progress.unlockedBranchIds.includes(branch.branchId);
+      const unlocked = !founderLocked && (
+        isOwnerWallet || progress.unlockedBranchIds.includes(branch.branchId)
+      );
       const isNew = !founderLocked && progress.newBranchIds.includes(branch.branchId);
       const lastReceipt = [...progress.attemptReceipts]
         .reverse()
@@ -1569,7 +1573,7 @@ const App: React.FC = () => {
         } : undefined
       } satisfies CampaignMapBranchProgress];
     }))
-  ), [permanentSquadState.campaignProgress.branchProgress]);
+  ), [isOwnerWallet, permanentSquadState.campaignProgress.branchProgress]);
   const campaignCheckpoint = useMemo(() => (
     getCampaignCheckpointLabel(permanentSquadState.campaignProgress)
   ), [permanentSquadState.campaignProgress]);
@@ -1967,6 +1971,7 @@ const App: React.FC = () => {
     let weeklyPublishRefreshId: number | null = null;
     let dashboardFetchInFlight = false;
 
+    retryLeaderboardRef.current = () => { void fetchDashboardData(); };
     const fetchDashboardData = async (background = false) => {
       if (!active || dashboardFetchInFlight) return;
       dashboardFetchInFlight = true;
@@ -1990,14 +1995,21 @@ const App: React.FC = () => {
         }
         // Do not expose half of a rollover. The weekly board and Past Picks
         // advance in the same React commit only after both sources respond.
-        if (archive === null) return;
+        if (archive === null) {
+          if (!alreadyHasData) setLeaderboardLoadError(true);
+          return;
+        }
 
         const publication = resolveWeeklyDashboardPublication(archive.completedWeekKeys);
         const publicPrize = getPublicPrizeState();
         const presentedWeeklyScores = publicPrize.phase === 'weekly'
           ? await getLeaderboardWeekScores(publication.visibleWeekKey)
           : data.monthlyScores;
-        if (!active || presentedWeeklyScores === null) return;
+        if (!active) return;
+        if (presentedWeeklyScores === null) {
+          if (!alreadyHasData) setLeaderboardLoadError(true);
+          return;
+        }
 
         if (data.scores.length > 0) {
           setLeaderboard(data.scores);
@@ -2005,6 +2017,7 @@ const App: React.FC = () => {
         setMonthlyLeaderboard(presentedWeeklyScores);
         setArchivedWinners(archive.winners);
         setRankedBoardLoaded(true);
+        setLeaderboardLoadError(false);
         if (publicPrize.phase === 'weekly') {
           setWeeklyPresentationTime(publication.presentationTime);
         } else {
@@ -2012,6 +2025,7 @@ const App: React.FC = () => {
         }
       } catch (error) {
         console.error("Failed to refresh weekly dashboard", error);
+        if (!alreadyHasData) setLeaderboardLoadError(true);
       } finally {
         dashboardFetchInFlight = false;
         if (active && !background && !alreadyHasData) {
@@ -3325,9 +3339,12 @@ const App: React.FC = () => {
       branchRequest
       && (
         !requestedCampaignBranch
-        || !canLaunchCampaignBranch(
-          permanentSquadStateRef.current.campaignProgress.branchProgress,
-          requestedCampaignBranch
+        || !(
+          (isOwnerWallet && requestedCampaignBranch)
+          || canLaunchCampaignBranch(
+            permanentSquadStateRef.current.campaignProgress.branchProgress,
+            requestedCampaignBranch
+          )
         )
       )
     ) {
@@ -3359,6 +3376,7 @@ const App: React.FC = () => {
       && bossMode === 'challenge'
       && !matchingReusableArchiveRun
       && !(activeWalletAddress && !isOwnerWallet && !import.meta.env.DEV)
+      && !isOwnerWallet
       && getBossArchiveDailyChargeStatus(
         permanentSquadState.bossArchive,
         new Date(),
@@ -3458,7 +3476,7 @@ const App: React.FC = () => {
           difficultyId: bossDifficultyId,
           attemptId: reservedArchiveResultId!
         },
-        { dailyLimit: bossArchiveDailyLimit }
+        { dailyLimit: bossArchiveDailyLimit, founderSandbox: isOwnerWallet }
       );
       if (!reservation.result.accepted) {
         const reservationMessage = reservation.result.reason === 'no-charges'
@@ -4345,6 +4363,7 @@ const App: React.FC = () => {
     const entry = weeklyRun.entry;
     if (!entry?.waveId) {
       setCampaignMapError('The Weekly Run route is unavailable. Please reload and try again.');
+      setWeeklyRunLaunchError('The Weekly Run route is unavailable. Please reload and try again.');
       setCampaignMapStatus('launch-error');
       openCampaignMapRef.current();
       return;
@@ -4363,10 +4382,12 @@ const App: React.FC = () => {
       && attemptsRemaining <= 0
       && !serverCanVerifyUnknownWalletQuota
     ) {
-      setCampaignMapError(attemptPolicy.eventWide
+      const attemptsMessage = attemptPolicy.eventWide
         ? `All ${attemptPolicy.freeAttempts} event runs are used.`
         : `All ${WEEKLY_RUN_ATTEMPT_LIMIT} free Weekly Run attempts have been used. `
-          + 'Wait for the weekly reset to play another ranked run.');
+          + 'Wait for the weekly reset to play another ranked run.';
+      setCampaignMapError(attemptsMessage);
+      setWeeklyRunLaunchError(attemptsMessage);
       setCampaignMapStatus('launch-error');
       return;
     }
@@ -4394,7 +4415,9 @@ const App: React.FC = () => {
         weeklySquadStateRef.current = preparedAdmission;
         setWeeklySquadState(preparedAdmission);
       } catch (error) {
-        setCampaignMapError(error instanceof Error ? error.message : 'The Weekly Run could not start.');
+        const startMessage = error instanceof Error ? error.message : 'The Weekly Run could not start.';
+        setCampaignMapError(startMessage);
+        setWeeklyRunLaunchError(startMessage);
         setCampaignMapStatus('launch-error');
         openCampaignMapRef.current();
         return;
@@ -4404,6 +4427,7 @@ const App: React.FC = () => {
     const weeklyStreakForReservation = weeklySquadStateRef.current.weeklyCampaignStreak;
     if (!weeklyStreakForReservation || weeklyStreakForReservation.finalization.status !== 'active') {
       setCampaignMapError('The Weekly Run attempt could not be prepared. Please try again.');
+      setWeeklyRunLaunchError('The Weekly Run attempt could not be prepared. Please try again.');
       setCampaignMapStatus('launch-error');
       return;
     }
@@ -6046,8 +6070,17 @@ const App: React.FC = () => {
     setGameState(GameState.WAVE_COMPLETE);
   };
 
+  const campaignSaveFailed = Boolean(
+    isCampaignRun
+    && waveVictorySummary?.stageComplete
+    && campaignResultPresentation?.summaryId !== waveVictorySummary.id
+  );
   const continueAfterWaveVictory = () => {
     if (!waveVictorySummary) return;
+    if (isCampaignRun && campaignSaveFailed) {
+      retryGame();
+      return;
+    }
     if (isWeeklyCampaignRun) {
       setWaveVictorySummary(null);
       return;
@@ -6771,7 +6804,7 @@ const App: React.FC = () => {
         damageTaken,
         resultId: run.resultId
       },
-      { dailyLimit: bossArchiveDailyLimit }
+      { dailyLimit: bossArchiveDailyLimit, founderSandbox: isOwnerWallet }
     );
     if (!economy.result.accepted && !economy.result.duplicate) {
       if (economy.result.reason !== 'no-charges') return false;
@@ -7914,7 +7947,7 @@ const App: React.FC = () => {
   ) : null;
 
   const missionResultBanner = (
-    <div className="relative overflow-hidden border border-cyan-200/30 bg-[radial-gradient(circle_at_82%_48%,rgba(59,130,246,0.24),transparent_27%),linear-gradient(180deg,rgba(15,23,42,0.98),rgba(2,6,23,0.98))] px-4 py-3 shadow-[0_0_36px_rgba(34,211,238,0.12)] [clip-path:polygon(18px_0,calc(50%_-_26px)_0,calc(50%_-_16px)_8px,calc(50%_+_16px)_8px,calc(50%_+_26px)_0,calc(100%_-_18px)_0,100%_18px,100%_calc(100%_-_18px),calc(100%_-_18px)_100%,18px_100%,0_calc(100%_-_18px),0_18px)]">
+    <div className="sci-mission-record relative overflow-hidden border border-cyan-200/30 bg-[radial-gradient(circle_at_82%_48%,rgba(59,130,246,0.24),transparent_27%),linear-gradient(180deg,rgba(15,23,42,0.98),rgba(2,6,23,0.98))] px-4 py-3 shadow-[0_0_36px_rgba(34,211,238,0.12)] [clip-path:polygon(18px_0,calc(50%_-_26px)_0,calc(50%_-_16px)_8px,calc(50%_+_16px)_8px,calc(50%_+_26px)_0,calc(100%_-_18px)_0,100%_18px,100%_calc(100%_-_18px),calc(100%_-_18px)_100%,18px_100%,0_calc(100%_-_18px),0_18px)]">
       <div className="pointer-events-none absolute left-0 top-5 h-12 w-24 -translate-x-10 -skew-x-[24deg] border-y border-r border-yellow-200/35 bg-yellow-300/10" />
       <div className="pointer-events-none absolute right-0 top-5 h-12 w-24 translate-x-10 skew-x-[24deg] border-y border-l border-yellow-200/35 bg-yellow-300/10" />
       <div className="pointer-events-none absolute left-1/2 top-0 h-3 w-14 -translate-x-1/2 bg-yellow-300 shadow-[0_0_16px_rgba(250,204,21,0.55)] [clip-path:polygon(12%_0,88%_0,100%_50%,88%_100%,12%_100%,0_50%)]" />
@@ -8197,6 +8230,7 @@ const App: React.FC = () => {
             campaignSettlement={isCampaignRun && campaignResultPresentation?.summaryId === waveVictorySummary.id
               ? campaignResultPresentation.settlement
               : null}
+            campaignSaveFailed={campaignSaveFailed}
             guideRequiresHome={onboardingStepId === 'mission-home'}
             onOpenHangar={isCompetitiveCampaignRun ? openSquadHangar : undefined}
             onOpenCampaignMap={isCampaignRun
@@ -8313,6 +8347,8 @@ const App: React.FC = () => {
           onUpgradeMainShip={handleUpgradeMainShip}
           onDowngradeMainShip={handleDowngradeMainShip}
           isLoading={loadingLeaderboard}
+          leaderboardLoadError={leaderboardLoadError}
+          onRetryLeaderboard={() => retryLeaderboardRef.current?.()}
           proposals={fundingProposals}
           browseProposals={browseProposals}
           proposalReferences={proposalReferences}
@@ -8416,6 +8452,8 @@ const App: React.FC = () => {
             onUpgradeMainShip={handleUpgradeMainShip}
             onDowngradeMainShip={handleDowngradeMainShip}
             isLoading={loadingLeaderboard}
+            leaderboardLoadError={leaderboardLoadError}
+            onRetryLeaderboard={() => retryLeaderboardRef.current?.()}
             proposals={fundingProposals}
             browseProposals={browseProposals}
             proposalReferences={proposalReferences}
@@ -8538,7 +8576,9 @@ const App: React.FC = () => {
                 </div>
               ) : null}
               <p className="text-xs font-semibold text-slate-300">
-                This fight used one daily charge and does not affect the weekly leaderboard.
+                {isOwnerWallet
+                  ? 'Founder test fight. This does not affect the weekly leaderboard.'
+                  : 'This fight used one daily charge and does not affect the weekly leaderboard.'}
               </p>
               <div className="grid gap-2">
                 <button
@@ -8548,7 +8588,7 @@ const App: React.FC = () => {
                     variantId: 'standard',
                     difficultyId: activeBossArchiveRun?.difficultyId ?? 'easy'
                   })}
-                  disabled={!activeBossReplay || bossArchiveDailyChargeStatus.remaining <= 0}
+                  disabled={!activeBossReplay || (!isOwnerWallet && bossArchiveDailyChargeStatus.remaining <= 0)}
                   className="scicon-btn min-h-11 w-full py-2.5 text-xs font-bold disabled:opacity-50"
                 >
                   RETRY BOSS
@@ -8587,7 +8627,8 @@ const App: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="sci-gameover-result-content relative z-10 grid gap-2 p-1 text-center">
+            <div className="sci-gameover-result-content relative z-10 p-1 text-center">
+              <div className="sci-gameover-result-scroll">
               {weeklyRunResultSummary ? (
                 <div className="sci-weekly-run-result">
                   <p className="sci-weekly-run-result__eyebrow">Weekly Run</p>
@@ -8608,7 +8649,6 @@ const App: React.FC = () => {
                 </div>
               ) : null}
               {weeklyRunResultSummary ? null : missionResultBanner}
-              {weeklyRunResultSummary ? null : rankedHook}
 
               {showNameInput ? (
                 <>
@@ -8677,15 +8717,19 @@ const App: React.FC = () => {
                         Global score saved
                       </p>
                     ) : null}
-                    <div className="sci-gameover-actions">
-                      <button type="button" onClick={retryGame} className="scicon-btn sci-gameover-action sci-gameover-action--retry">
-                        {weeklyUnscoredDeath ? 'PLAY RANKED' : isWeeklyCampaignRun ? 'NEW WEEKLY RUN' : 'RETRY MISSION'}
-                      </button>
-                      <button type="button" onClick={openSquadHangar} className="scicon-btn sci-gameover-action sci-gameover-action--hangar">HANGAR</button>
-                      <button type="button" onClick={resetGame} className="scicon-btn sci-gameover-action sci-gameover-action--home">MAIN MENU</button>
-                    </div>
                   </div>
                 </>
+              )}
+              </div>
+              {weeklyRunResultSummary || showNameInput ? null : rankedHook}
+              {showNameInput ? null : (
+                <div className="sci-gameover-actions">
+                  <button type="button" onClick={retryGame} className="scicon-btn sci-gameover-action sci-gameover-action--retry">
+                    {weeklyUnscoredDeath ? 'PLAY RANKED' : isWeeklyCampaignRun ? 'NEW WEEKLY RUN' : 'RETRY MISSION'}
+                  </button>
+                  <button type="button" onClick={openSquadHangar} className="scicon-btn sci-gameover-action sci-gameover-action--hangar">HANGAR</button>
+                  <button type="button" onClick={resetGame} className="scicon-btn sci-gameover-action sci-gameover-action--home">MAIN MENU</button>
+                </div>
               )}
             </div>
           )}
