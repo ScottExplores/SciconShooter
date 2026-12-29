@@ -23174,6 +23174,8 @@ export class GameEngine {
         boss.vy = boss.y - previousY;
         boss.bossPresentationBankRadians = 0;
         boss.bossHeliosMachineGunChannelState = undefined;
+        boss.vx = 0;
+        boss.vy = 0;
         return;
       }
       const stage = action.stage === 'warning'
@@ -23242,6 +23244,8 @@ export class GameEngine {
         boss.vx = boss.x - previousX;
         boss.vy = boss.y - previousY;
         boss.bossHeliosCornerClampState = undefined;
+        boss.vx = 0;
+        boss.vy = 0;
         return;
       }
       if (clampState.fallbackToCrossfire) {
@@ -23300,6 +23304,14 @@ export class GameEngine {
       ? boss.bossActionPresentation
       : undefined;
     const pincerState = boss.bossTrackingPincerState;
+    if (pincerState && !pincerAction) {
+      // A finished or interrupted dive can leave a large upward step in vy.
+      // The next entity integration applies that step again and, on a phone
+      // arena, the return climb is long enough to throw Helios off the top.
+      boss.bossTrackingPincerState = undefined;
+      boss.vx = 0;
+      boss.vy = 0;
+    }
     if (pincerAction && pincerState) {
       const durationFrames = Math.max(1, pincerAction.endFrame - pincerAction.startFrame);
       const actionProgress = clamp(
@@ -23360,7 +23372,13 @@ export class GameEngine {
           + (pincerState.anchorX - pincerState.targetX) * sample.returnProgress;
         boss.y = pincerState.targetY
           + (pincerState.anchorY - pincerState.targetY) * sample.returnProgress;
-        if (actionProgress >= 0.99) boss.bossTrackingPincerState = undefined;
+        if (actionProgress >= 0.99) {
+          boss.bossTrackingPincerState = undefined;
+          boss.vx = 0;
+          boss.vy = 0;
+          boss.bossPresentationBankRadians = 0;
+          return;
+        }
       }
       boss.vx = boss.x - previousX;
       boss.vy = boss.y - previousY;
@@ -23493,13 +23511,11 @@ export class GameEngine {
     if (boss.y < targetEntranceY) {
       boss.y = Math.min(targetEntranceY, boss.y + entranceSpeed);
       boss.x += ((this.width - boss.width) / 2 - boss.x) * 0.06;
-      if (this.isUmbraNeedlewing(boss)) {
-        // The entity step applies vx/vy before this correction. Leftover
-        // upward velocity from the top-band slide was parking him a fraction
-        // above the anchor and holding the authored clock at zero.
-        boss.vx = 0;
-        boss.vy = 0;
-      }
+      // The entity step applies vx/vy before this correction. Leftover
+      // velocity from a finished special move would otherwise keep climbing
+      // faster than the entrance can pull the hull back down.
+      boss.vx = 0;
+      boss.vy = 0;
       return;
     }
     if (this.applySerialQuietBeatMotion(boss, targetEntranceY)) return;
@@ -23563,6 +23579,33 @@ export class GameEngine {
     if (maxY - minY < 24) maxY = minY + 42;
     boss.x = clamp(boss.x, minX, maxX);
     boss.y = clamp(boss.y, minY, maxY);
+    this.returnBossToArenaIfStranded(boss);
+  }
+
+  private bossMayLeaveArena(boss: Entity) {
+    return Boolean(
+      boss.bossVanishReentryState
+      || boss.bossEscapeState
+      || boss.bossCornerAmbushRamState
+    );
+  }
+
+  private returnBossToArenaIfStranded(boss: Entity) {
+    if (this.bossMayLeaveArena(boss)) return;
+    const targetEntranceY = Math.max(72, Math.min(this.height * 0.13, 116));
+    const enteringFromTop = boss.y < targetEntranceY && boss.vy >= 0;
+    const fullyOutside = (
+      boss.y + boss.height < 0
+      || boss.y > this.height
+      || boss.x + boss.width < 0
+      || boss.x > this.width
+    );
+    if (!fullyOutside || enteringFromTop) return;
+    const anchorX = (this.width - boss.width) / 2;
+    boss.x += (anchorX - boss.x) * 0.28;
+    boss.y += (targetEntranceY - boss.y) * 0.28;
+    boss.vx = 0;
+    boss.vy = 0;
   }
 
   updateEscalationBossAttacks(boss: Entity) {
@@ -23605,6 +23648,7 @@ export class GameEngine {
     }
     if (this.updateConfiguredBossTimeline(boss, phase)) {
       this.updateTimelineBossMovement(boss, healthRatio);
+      this.returnBossToArenaIfStranded(boss);
       this.updateBossVanishReentry(boss);
       if (
         boss.bossActionPresentation?.stage === 'fire'

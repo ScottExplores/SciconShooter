@@ -74,6 +74,43 @@ export const getBossArchiveDifficulty = (value: unknown): BossArchiveDifficultyC
   ?? BOSS_ARCHIVE_DIFFICULTIES[0]
 );
 
+/**
+ * Archive Medium/Heroic used one global hull and tempo step. That made the
+ * first Heroic boss unwinnable at normal power while a later Heroic boss
+ * cleared every run. These mission steps keep Easy on the Campaign fight,
+ * make Medium a smaller climb, and keep Heroic hard but finishable.
+ */
+const BOSS_ARCHIVE_MISSION_DIFFICULTY: Readonly<Record<number, Readonly<Record<'medium' | 'heroic', Readonly<{ healthMultiplier: number; tempoMultiplier: number }>>>>> = Object.freeze({
+  5: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.08, tempoMultiplier: 1.02 }), heroic: Object.freeze({ healthMultiplier: 1.18, tempoMultiplier: 1.06 }) }),
+  10: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.10, tempoMultiplier: 1.04 }), heroic: Object.freeze({ healthMultiplier: 1.16, tempoMultiplier: 1.04 }) }),
+  15: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.14, tempoMultiplier: 1.05 }), heroic: Object.freeze({ healthMultiplier: 1.24, tempoMultiplier: 1.08 }) }),
+  20: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.14, tempoMultiplier: 1.05 }), heroic: Object.freeze({ healthMultiplier: 1.28, tempoMultiplier: 1.09 }) }),
+  25: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.18, tempoMultiplier: 1.06 }), heroic: Object.freeze({ healthMultiplier: 1.34, tempoMultiplier: 1.10 }) }),
+  30: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.22, tempoMultiplier: 1.08 }), heroic: Object.freeze({ healthMultiplier: 1.74, tempoMultiplier: 1.28 }) }),
+  35: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.08, tempoMultiplier: 1.03 }), heroic: Object.freeze({ healthMultiplier: 1.18, tempoMultiplier: 1.05 }) }),
+  40: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.16, tempoMultiplier: 1.06 }), heroic: Object.freeze({ healthMultiplier: 1.22, tempoMultiplier: 1.06 }) }),
+  45: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.06, tempoMultiplier: 1.02 }), heroic: Object.freeze({ healthMultiplier: 1.12, tempoMultiplier: 1.03 }) }),
+  50: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.03, tempoMultiplier: 1.01 }), heroic: Object.freeze({ healthMultiplier: 1.05, tempoMultiplier: 1.01 }) }),
+  59: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.03, tempoMultiplier: 1.01 }), heroic: Object.freeze({ healthMultiplier: 1.06, tempoMultiplier: 1.02 }) }),
+  60: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.03, tempoMultiplier: 1.01 }), heroic: Object.freeze({ healthMultiplier: 1.06, tempoMultiplier: 1.02 }) })
+});
+
+export const getBossArchiveDifficultyForEvent = (
+  eventId: unknown,
+  difficultyId: unknown
+): BossArchiveDifficultyConfig => {
+  const base = getBossArchiveDifficulty(difficultyId);
+  if (base.id === 'easy') return base;
+  const missionNumber = getBossArchiveEntry(eventId)?.missionNumber;
+  const override = missionNumber ? BOSS_ARCHIVE_MISSION_DIFFICULTY[missionNumber]?.[base.id] : undefined;
+  if (!override) return base;
+  return Object.freeze({
+    ...base,
+    healthMultiplier: override.healthMultiplier,
+    tempoMultiplier: override.tempoMultiplier
+  });
+};
+
 export type BossArchiveMasteryObjectiveKind =
   | 'challenge-clear'
   | 'no-hit-clear'
@@ -842,7 +879,7 @@ export const buildBossReplayCampaign = (
   ));
   if (!wave || !boss) return null;
 
-  const difficulty = getBossArchiveDifficulty(difficultyId);
+  const difficulty = getBossArchiveDifficultyForEvent(entry.eventId, difficultyId);
   wave.events = [{
     ...applyBossArchiveDifficulty(boss, difficulty),
     startSeconds: 0

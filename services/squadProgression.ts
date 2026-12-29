@@ -310,7 +310,7 @@ export const MINI_SHIP_CATALOG: readonly MiniShipCatalogEntry[] = [
     purchaseCost: 0,
     maxLevel: MINI_SHIP_MAX_LEVEL,
     fireIntervalFrames: 38,
-    projectileDamage: 0.85,
+    projectileDamage: 1.04,
     projectileColor: '#67e8f9',
     frames: miniFrames('citation-dart')
   },

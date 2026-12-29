@@ -49,10 +49,44 @@ for (const row of summary) {
   console.log(`M${row.missionNumber} | ${row.clears}/${row.attempts} | ${row.clearRate} | ${row.medianClearSeconds ?? '-'}s`);
 }
 const { passed, failures } = evaluateCampaignBossCurve(summary);
-if (passed) {
-  console.log('PASS: boss difficulty curve holds.');
-} else {
+if (!passed) {
   console.log('FAIL: boss difficulty curve is broken:');
   for (const failure of failures) console.log(`  - ${failure}`);
   process.exit(1);
+}
+console.log('PASS: boss difficulty curve holds.');
+
+if (!useArtifact) {
+  const archiveRun = spawnSync(process.execPath, [path.join(root, 'tools', 'simulate-boss-archive-balance.mjs'), '--json'], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: 256 * 1024 * 1024
+  });
+  const archiveStart = archiveRun.stdout?.indexOf('{') ?? -1;
+  if (archiveRun.status !== 0 || archiveStart < 0) {
+    console.error(archiveRun.stderr || 'Boss Archive balance simulation failed.');
+    process.exit(2);
+  }
+  const archiveSummary = JSON.parse(archiveRun.stdout.slice(archiveStart)).summary;
+  console.log('Boss Archive expected-power mobile curve');
+  console.log('Mission | Easy | Medium | Heroic');
+  const archiveFailures = [];
+  for (const row of archiveSummary) {
+    console.log(`M${row.missionNumber} | ${row.easy.clears}/${row.easy.attempts} | ${row.medium.clears}/${row.medium.attempts} | ${row.heroic.clears}/${row.heroic.attempts}`);
+    if (row.easy.clears >= 3 && row.heroic.clears < 1) {
+      archiveFailures.push(`M${row.missionNumber} Heroic cleared ${row.heroic.clears}/${row.heroic.attempts} at expected power`);
+    }
+    if (row.missionNumber === 5 && row.heroic.clears < 1) {
+      archiveFailures.push('M5 Heroic must be winnable at expected power');
+    }
+    if (row.easy.clears >= 3 && row.medium.clears < 1) {
+      archiveFailures.push(`M${row.missionNumber} Medium cleared ${row.medium.clears}/${row.medium.attempts} at expected power`);
+    }
+  }
+  if (archiveFailures.length > 0) {
+    console.log('FAIL: Boss Archive difficulty steps are broken:');
+    for (const failure of archiveFailures) console.log(`  - ${failure}`);
+    process.exit(1);
+  }
+  console.log('PASS: Boss Archive difficulty steps hold.');
 }
