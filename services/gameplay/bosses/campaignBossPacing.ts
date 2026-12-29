@@ -74,7 +74,7 @@ export const CAMPAIGN_BOSS_PACING: Readonly<Record<string, CampaignBossPacing>> 
   // M15 Prism Moth Broodkeeper
   'stage-ion-citadel-major-boss': { health: 0.5, timelineStretch: 1.25, projectileCount: 0.9 },
   // M20 Frontier Crownclaw
-  'stage-terminus-ascendant-major-boss': { health: 0.27, timelineStretch: 1.8, warning: 1.5, projectileCount: 0.5, projectileSpeed: 0.85 },
+  'stage-terminus-ascendant-major-boss': { health: 0.33, timelineStretch: 1.8, warning: 1.5, projectileCount: 0.5, projectileSpeed: 0.85 },
   // M25 Helios Clawcarrier. Cannon hits also count against the boss bar, so
   // the hull carries more health and the cannons fire a little more often to
   // keep the fight as long and as hard as before.
@@ -84,7 +84,7 @@ export const CAMPAIGN_BOSS_PACING: Readonly<Record<string, CampaignBossPacing>> 
   // M35 Meridian Harrower
   'stage-singularity-reach-commander-major-boss': { health: 0.8 },
   // M40 Aurora Oculus
-  'stage-gyroscope-array-commander-major-boss': { health: 0.65, timelineStretch: 1.15 },
+  'stage-gyroscope-array-commander-major-boss': { health: 0.68, timelineStretch: 1.15 },
   // M50 Umbra Needlewing
   // Umbra keeps its authored rhythm (its blackout/charge beats must not idle),
   // so it is paced by body health and shard density only. With the corner ram
@@ -95,7 +95,7 @@ export const CAMPAIGN_BOSS_PACING: Readonly<Record<string, CampaignBossPacing>> 
   // M59 Cinderjaw Siege Beetle
   'stage-hammerhead-line-route-b-cinderjaw': { health: 0.45 },
   // M60 Vesperglass Mothmother
-  'stage-crownclaw-frontier-route-b-vesperglass': { health: 0.55, timelineStretch: 1.1 }
+  'stage-crownclaw-frontier-route-b-vesperglass': { health: 0.48, timelineStretch: 1.1 }
 });
 
 let activePacingTable: Readonly<Record<string, CampaignBossPacing>> = CAMPAIGN_BOSS_PACING;

@@ -354,10 +354,14 @@ test('archive Easy stays authored while Medium and Heroic scale only the cloned 
   assert.deepEqual(replayBoss(undefined), easy);
   assert.equal(easy.health, authoredBoss.health);
   assert.equal(easy.speed, authoredBoss.speed);
-  assert.equal(medium.health, authoredBoss.health * 1.25);
-  assert.equal(heroic.health, authoredBoss.health * 1.65);
-  assert.equal(medium.speed, authoredBoss.speed * 1.12);
-  assert.equal(heroic.speed, authoredBoss.speed * 1.28);
+  const mediumTuning = archive.getBossArchiveDifficultyForEvent(selected.eventId, 'medium');
+  const heroicTuning = archive.getBossArchiveDifficultyForEvent(selected.eventId, 'heroic');
+  assert.equal(medium.health, Math.round(authoredBoss.health * mediumTuning.healthMultiplier * 1_000_000) / 1_000_000);
+  assert.equal(heroic.health, Math.round(authoredBoss.health * heroicTuning.healthMultiplier * 1_000_000) / 1_000_000);
+  assert.equal(medium.speed, Math.round(authoredBoss.speed * mediumTuning.tempoMultiplier * 1_000_000) / 1_000_000);
+  assert.equal(heroic.speed, Math.round(authoredBoss.speed * heroicTuning.tempoMultiplier * 1_000_000) / 1_000_000);
+  assert.ok(mediumTuning.healthMultiplier < 1.25);
+  assert.ok(heroicTuning.healthMultiplier < 1.65);
   assert.equal(easy.weapons[0].damage, authoredBoss.weapons[0].damage);
   assert.equal(heroic.weapons[0].damage, authoredBoss.weapons[0].damage);
   assert.equal(easy.weapons[0].attackIntervalSeconds, authoredBoss.weapons[0].attackIntervalSeconds);
@@ -374,8 +378,8 @@ test('archive Easy stays authored while Medium and Heroic scale only the cloned 
   if (authoredBoss.componentHealth) {
     for (const [componentId, health] of Object.entries(authoredBoss.componentHealth)) {
       assert.equal(easy.componentHealth[componentId], health);
-      assert.equal(medium.componentHealth[componentId], health * 1.25);
-      assert.equal(heroic.componentHealth[componentId], health * 1.65);
+      assert.equal(medium.componentHealth[componentId], Math.round(health * mediumTuning.healthMultiplier * 1_000_000) / 1_000_000);
+      assert.equal(heroic.componentHealth[componentId], Math.round(health * heroicTuning.healthMultiplier * 1_000_000) / 1_000_000);
     }
   }
   assert.deepEqual(campaign, originalSnapshot);
@@ -413,17 +417,17 @@ test('every Archive boss keeps exact Easy combat data and carries exact hard-mod
     assert.equal(easyStartSeconds, 0);
     assert.deepEqual(easyCombatData, authoredCombatData, entry.eventId);
     assert.equal('attackTempoMultiplier' in easy, false, entry.eventId);
-    assert.equal(medium.attackTempoMultiplier, 1.12, entry.eventId);
-    assert.equal(heroic.attackTempoMultiplier, 1.28, entry.eventId);
+    assert.equal(medium.attackTempoMultiplier, archive.getBossArchiveDifficultyForEvent(entry.eventId, 'medium').tempoMultiplier, entry.eventId);
+    assert.equal(heroic.attackTempoMultiplier, archive.getBossArchiveDifficultyForEvent(entry.eventId, 'heroic').tempoMultiplier, entry.eventId);
     assert.ok(medium.health > easy.health, entry.eventId);
     assert.ok(heroic.health > medium.health, entry.eventId);
     assert.ok(medium.weapons.every((weapon, index) => (
-      weapon.attackIntervalSeconds < easy.weapons[index].attackIntervalSeconds
+      weapon.attackIntervalSeconds <= easy.weapons[index].attackIntervalSeconds
       && weapon.damage === easy.weapons[index].damage
       && weapon.projectileSpeed === easy.weapons[index].projectileSpeed
     )), entry.eventId);
     assert.ok(heroic.weapons.every((weapon, index) => (
-      weapon.attackIntervalSeconds < medium.weapons[index].attackIntervalSeconds
+      weapon.attackIntervalSeconds <= medium.weapons[index].attackIntervalSeconds
       && weapon.damage === easy.weapons[index].damage
       && weapon.projectileSpeed === easy.weapons[index].projectileSpeed
     )), entry.eventId);

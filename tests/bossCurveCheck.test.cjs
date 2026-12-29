@@ -45,6 +45,7 @@ test('check script is wired up and never writes the artifact', () => {
   assert.equal(pkg.scripts['check:boss-curve'], 'node tools/check-boss-curve.mjs');
   const script = read('tools/check-boss-curve.mjs');
   assert.match(script, /simulate-campaign-boss-balance\.mjs'\), '--json'\]/);
+  assert.match(script, /simulate-boss-archive-balance\.mjs/);
   assert.doesNotMatch(script, /--write'/);
   assert.match(script, /process\.exit\(1\)/);
   assert.ok(fs.existsSync(path.join(root, 'docs', 'BOSS_CURVE_CHECK.md')));

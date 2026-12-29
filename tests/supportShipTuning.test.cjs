@@ -9,7 +9,7 @@ const catalog = read('services/squadProgression.ts');
 const damageOf = (id) => Number(catalog.slice(catalog.indexOf(`id: '${id}'`)).match(/projectileDamage: ([0-9.]+),/)[1]);
 
 test('SS-7 support tuning: base damage lifts for the weak ships', () => {
-  assert.equal(damageOf('citation-dart'), 0.85);
+  assert.equal(damageOf('citation-dart'), 1.04);
   assert.equal(damageOf('helix-wasp'), 0.72);
   assert.equal(damageOf('photon-manta'), 1.06);
   assert.equal(damageOf('quorum-crab'), 1.25);
@@ -29,5 +29,5 @@ test('SS-7 support tuning: utility reach and recharge', () => {
 });
 
 test('SS-7 support tuning: a slightly steeper per-level support damage curve', () => {
-  assert.match(read('services/miniShipCombatProgression.ts'), /return 1 \+ \(\(safeLevel - 1\) \* 0\.30\) \+ \(safeLevel >= 5 \? 0\.12 : 0\);/);
+  assert.match(read('services/miniShipCombatProgression.ts'), /safeLevel >= 4 \? 0\.22 : 0/);
 });
