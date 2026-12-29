@@ -24,6 +24,8 @@ import type { BossRigId } from '../../game-config/types';
 import {
   PLAYER_SHIP_HARD_BANK_THRESHOLD,
   PLAYER_SHIP_HARD_BANK_SWEEP_RATIO,
+  PLAYER_SHIP_SELECTION_FPS,
+  PLAYER_SHIP_SELECTION_FRAME_URLS,
   PLAYER_SHIP_STEERING_FRAME_URLS,
   applyPlayerSteeringDeadzone,
   getPlayerSteeringPresentationSpeed,
@@ -45,7 +47,8 @@ import {
   getPlayerWeaponVisualFamily,
   researchChargeArtPointsLeft,
   researchPrimaryArtPointsDown,
-  getSupportShotFrame,
+  getSupportShotFrameIndex,
+  getSupportShotFrames,
   getSupportShotLook,
   SUPPORT_SHOT_FRAME_URLS
 } from '../playerWeaponVisuals';
@@ -1087,6 +1090,7 @@ export const PIXI_GAMEPLAY_TEXTURE_URLS = Object.freeze([
   ...ASSETS.PIXI_BOSS_PAYWALL_BOLT_FRAMES,
   ...ASSETS.PIXI_BOSS_THRUSTER_FRAMES,
   ...PLAYER_SHIP_STEERING_FRAME_URLS,
+  ...PLAYER_SHIP_SELECTION_FRAME_URLS,
   ...ASSETS.POWERUP_PROJECTILE_UPGRADE_FRAMES,
   ASSETS.POWERUP_MAX_SHOT,
   ...ASSETS.POWERUP_MAGNET_FRAMES,
@@ -3606,7 +3610,12 @@ export class PixiGameRenderer {
       // no two supports (and never the main gun's research family) look alike.
       const look = getSupportShotLook(kind);
       const family = look.family;
-      this.setTexture(view, getSupportShotFrame(look));
+      const supportFrames = getSupportShotFrames(look);
+      const supportAge = Math.max(0, engineFrame - entity.weaponVisualStartFrame);
+      const supportFrame = getSupportShotFrameIndex(supportAge, this.reducedMotion);
+      this.setTexture(view, supportFrames[supportFrame]);
+      const supportAnchor = getPlayerWeaponFrameAnchor(family, supportFrame);
+      view.sprite.anchor.set(supportAnchor.x, supportAnchor.y);
       view.sprite.tint = look.tint ?? '#ffffff';
       view.sprite.alpha = 0.95;
       // Late-game main volleys grow into a wide column; grow support shots
@@ -4035,6 +4044,18 @@ export class PixiGameRenderer {
         // Only the brief, once-per-sweep latch may show the edge-on pose.
         : selectPlayerSteeringState(this.playerSteeringVisual, false);
     this.playerSteeringState = state;
+    if (state === 'neutral') {
+      // Hangar idle art is the same hull. Play it only while the ship is not banking.
+      const idleFrames = motion.selectionIdleFrames;
+      const idleHold = Math.max(1, Math.round(60 / PLAYER_SHIP_SELECTION_FPS));
+      const idleIndex = this.reducedMotion
+        ? 0
+        : Math.floor(engine.frameCount / idleHold) % idleFrames.length;
+      this.playerSteeringTextureKey = this.reducedMotion
+        ? idleFrames[0]
+        : idleFrames[idleIndex] ?? motion.steeringFrames.neutral;
+      return;
+    }
     this.playerSteeringTextureKey = motion.steeringFrames[state];
   }
 
@@ -7321,7 +7342,7 @@ export class PixiGameRenderer {
     });
     this.combatDestructionPresentation.visitNew(engine.combatDestructions, engine.frameCount, reducedEffects, (impact) => {
       if (impact.x < -30 || impact.x > this.width + 30 || impact.y < -30 || impact.y > this.height + 30) return;
-      this.effectPool.spawnEnemyExplosion(impact.x, impact.y, 46, impact.color);
+      this.effectPool.spawnEnemyExplosion(impact.x, impact.y, 58, impact.color);
     });
   }
 
@@ -7392,8 +7413,8 @@ export class PixiGameRenderer {
         } else {
           for (let spark = 0; spark < 3; spark++) {
             const offset = ((engine.frameCount / 3 + spark * 5) % 18);
-            this.gunPodUtility.rect(companion.x - 1, companion.y + 16 + offset, 2, 3)
-              .fill({ color, alpha: 0.55 - offset / 50 });
+            this.gunPodUtility.roundRect(companion.x - 3, companion.y + 14 + offset, 6, 7, 2)
+              .fill({ color, alpha: 0.88 - offset / 36 });
           }
         }
       }

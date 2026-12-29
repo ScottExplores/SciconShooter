@@ -158,13 +158,19 @@ export const SUPPORT_SHOT_LOOKS: Readonly<Record<string, SupportShotLook>> = Obj
 export const getSupportShotLook = (ability: string): SupportShotLook => (
   SUPPORT_SHOT_LOOKS[ability] ?? SUPPORT_SHOT_LOOKS['pulse-cannon']
 );
+/** Launch frames 1-3 grow into the full-grown flight frame. */
+export const getSupportShotFrames = (look: SupportShotLook) => (
+  [1, 2, 3, 4].map((frame) => (
+    `${PLAYER_WEAPON_FX_ROOT}/${look.family}/level-${look.row}/frame-${frame}.png`
+  ))
+);
 /** The last launch frame is the full-grown projectile. */
-const SUPPORT_SHOT_FLIGHT_FRAME = 4;
-export const getSupportShotFrame = (look: SupportShotLook) => (
-  `${PLAYER_WEAPON_FX_ROOT}/${look.family}/level-${look.row}/frame-${SUPPORT_SHOT_FLIGHT_FRAME}.png`
+export const getSupportShotFrame = (look: SupportShotLook) => getSupportShotFrames(look)[3];
+export const getSupportShotFrameIndex = (ageFrames: number, reducedMotion = false) => (
+  reducedMotion ? 3 : getPlayerWeaponLaunchFrameIndex(ageFrames, 4)
 );
 export const SUPPORT_SHOT_FRAME_URLS = Object.freeze(
-  Object.values(SUPPORT_SHOT_LOOKS).map(getSupportShotFrame)
+  Object.values(SUPPORT_SHOT_LOOKS).flatMap(getSupportShotFrames)
 );
 
 export const PLAYER_WEAPON_LAUNCH_TICKS_PER_FRAME = 2;

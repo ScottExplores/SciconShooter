@@ -27,7 +27,8 @@ test('every support ability has its own weapon-fx frame, never the main research
 });
 
 test('the renderer uses the support looks, preloads them, and keeps them readable', () => {
-  assert.match(renderer, /this\.setTexture\(view, getSupportShotFrame\(look\)\);/);
+  assert.match(renderer, /getSupportShotFrames\(look\)/);
+  assert.match(renderer, /getSupportShotFrameIndex\(supportAge, this\.reducedMotion\)/);
   assert.match(renderer, /\.\.\.SUPPORT_SHOT_FRAME_URLS,/);
   assert.match(renderer, /const lateScale = 1 \+ Math\.min\(0\.4, Math\.max\(0, mainTier - 3\) \* 0\.1\);/);
   assert.match(renderer, /if \(family === 'btc'\) \{[\s\S]{0,300}\.fill\(\{ color: '#0b1020', alpha: 0\.5 \}\);/);

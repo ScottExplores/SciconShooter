@@ -7756,8 +7756,11 @@ export class GameEngine {
   }
 
   private squadCompanionFrame(companion: ActiveSquadCompanion, index: number) {
-    if ((companion.muzzleFlash ?? 0) > 0) return 1;
-    return Math.floor(this.frameCount / 12 + index) % 2 === 0 ? 0 : 2;
+    // Same flex cycle as the hangar. Muzzle flash is drawn separately, so
+    // frame 1 stays part of the idle loop instead of appearing only on fire.
+    void companion;
+    const sequence = [0, 1, 2, 1] as const;
+    return sequence[Math.floor(this.frameCount / 10 + index) % sequence.length];
   }
 
   private supportShotPitch(ability: MiniShipAbilityKind) {
@@ -9434,7 +9437,7 @@ export class GameEngine {
     this.flashEntity(entity, frames);
   }
 
-  flashDamageTarget(entity: Entity, regularFrames: number = 5) {
+  flashDamageTarget(entity: Entity, regularFrames: number = 8) {
     if (entity.type === EntityType.BOSS || entity.type === EntityType.MINI_BOSS) {
       this.pulseDamageFlash(entity);
       return;
