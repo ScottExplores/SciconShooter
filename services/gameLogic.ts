@@ -45,7 +45,7 @@ import {
   sampleSerialQuietBeat,
   serialQuietBeatHorizontalSpan
 } from './gameplay/serialQuietBeatMotion';
-import { clampFloatingLabelCenter } from './floatingLabelLayout';
+import { clampFloatingLabelCenter, fitFloatingLabelFontSize } from './floatingLabelLayout';
 import {
   DEFAULT_GAME_CAMPAIGN,
   cloneGameCampaign,
@@ -7851,7 +7851,7 @@ export class GameEngine {
           angle: step * 0.035,
           offsetX: step * 15,
           missile: true,
-          damageScale: companion.volleySize > 1 ? 1.18 : 1.75,
+          damageScale: companion.volleySize > 1 ? 1.02 : 1.42,
           widthScale: 1.25,
           heightScale: 1.12,
           pierceCount: companion.level >= 5 ? 1 : 0
@@ -12067,8 +12067,9 @@ export class GameEngine {
       2.2,
       Math.max(1, Math.sqrt(Math.max(1, damageableInstances.length)))
     );
+    const campaignTrim = String(configured.id ?? '').includes('stage-mirror-array-wave-7-checkpoint') ? 0.55 : 1;
     const targetEncounterHealth = Number.isFinite(configuredEncounterHealth) && configuredEncounterHealth > 0
-      ? configuredEncounterHealth * encounterHealthMultiplier * difficultyMultiplier
+      ? configuredEncounterHealth * encounterHealthMultiplier * difficultyMultiplier * campaignTrim
       : baseEncounterHealth * difficultyMultiplier;
     const campaignHealthScale = targetEncounterHealth / Math.max(1, baseEncounterHealth);
     const initialFrame = sampleMiniBossEncounter(definition, {
@@ -14253,7 +14254,7 @@ export class GameEngine {
 
   spawnBoss(configured?: RuntimeBossEvent) {
     // Campaign difficulty-curve pacing (keyed by Campaign event id only).
-    if (configured) configured = applyCampaignBossPacing(configured);
+    if (configured) configured = applyCampaignBossPacing(configured, undefined, this.height >= 800);
     const difficultyMultiplier = this.getCurrentDifficultyMultiplier();
     const sizeMultiplier = clamp(Number(configured?.sizeMultiplier) || 1, 0.5, 2.5);
     const configuredBossWidth = Math.round(220 * sizeMultiplier);
@@ -24103,8 +24104,11 @@ export class GameEngine {
   spawnFloatingText(x: number, y: number, text: string, color: string, fontSize: number = 32) {
     const missionBanner = isMissionBannerText(text);
     if (!missionBanner && this.liveEffectCount >= this.getEffectCap()) return;
-    const visualCenterX = clampFloatingLabelCenter(x + 15, text, fontSize, this.width);
-    const effect = new VisualEffect(visualCenterX - 15, y, 'text', text, color, fontSize);
+    const fittedSize = missionBanner
+      ? fitFloatingLabelFontSize(text, fontSize, this.width)
+      : fontSize;
+    const visualCenterX = clampFloatingLabelCenter(x + 15, text, fittedSize, this.width);
+    const effect = new VisualEffect(visualCenterX - 15, y, 'text', text, color, fittedSize);
     if (missionBanner) {
       effect.life = 240;
       effect.maxLife = 240;

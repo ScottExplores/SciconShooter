@@ -73,7 +73,7 @@ test('pacing layer only touches Campaign commanders, never Weekly Run bosses', (
     assert.doesNotMatch(id, /^weekly-run-/);
   }
   assert.match(readSource('services/weeklyRunGenerator.ts'), /id: `weekly-run-stage-\$\{stage\.index\}-boss-event`/);
-  assert.match(readSource('services/gameLogic.ts'), /if \(configured\) configured = applyCampaignBossPacing\(configured\);/);
+  assert.match(readSource('services/gameLogic.ts'), /if \(configured\) configured = applyCampaignBossPacing\(configured, undefined, this\.height >= 800\);/);
 });
 
 test('relaxed tempo spaces attacks out without holding damage windows longer', () => {

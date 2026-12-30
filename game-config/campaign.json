@@ -8052,7 +8052,7 @@
               "movementPatternId": "arena-roam",
               "warningSeconds": 1.35,
               "health": 128,
-              "speed": 1.9080000000000001,
+              "speed": 1.7,
               "damage": 1,
               "scoreReward": 3120,
               "powerupDropChance": 0.2,
@@ -8061,7 +8061,7 @@
                 {
                   "id": "mini-aimed-shot",
                   "weaponId": "aimed-shot",
-                  "attackIntervalSeconds": 3.2,
+                  "attackIntervalSeconds": 4.4,
                   "damage": 1,
                   "projectileSpeed": 4.4,
                   "burstCount": 1

@@ -49,6 +49,8 @@ const missionNumbers = parseListArgument('missions', [...CAMPAIGN_BOSS_BALANCE_M
 const maximumSeconds = Math.max(60, parseListArgument('max-seconds', [210])[0]);
 const jsonOnly = process.argv.includes('--json');
 const writeArtifact = process.argv.includes('--write');
+const expectedCurve = process.argv.includes('--expected-curve');
+const curveSeedCount = 8;
 const verbose = process.argv.includes('--verbose');
 const artifactPath = path.join(repositoryRoot, 'artifacts', 'campaign-balance', 'final-boss-matrix.json');
 const parseIdArgument = (name) => {
@@ -453,7 +455,7 @@ try {
     };
   };
 
-  const runTrial = ({ missionNumber, tier, supportSet, viewport }) => {
+  const runTrial = ({ missionNumber, tier, supportSet, viewport, seedIndex = 1 }) => {
     const level = levelForMission(missionNumber);
     const wave = level.waves.at(-1);
     const selection = {
@@ -477,7 +479,9 @@ try {
     // viewport for a Mission. Including the comparison axes in the seed made
     // viewport and power-tier deltas inseparable from a different boss RNG
     // sequence, which invalidated direct matrix comparisons.
-    const seed = `campaign-balance:m${missionNumber}:shared-v2`;
+    const seed = expectedCurve
+      ? `boss-curve:m${missionNumber}:s${seedIndex}`
+      : `campaign-balance:m${missionNumber}:shared-v2`;
     const engine = new GameEngine(stats, {
       campaign: DEFAULT_GAME_CAMPAIGN,
       previewMode: true,
@@ -610,6 +614,7 @@ try {
           support: supportSet.id,
           viewport: viewport.id,
           seed,
+          seedIndex,
           outcome: 'clear',
           seconds: Number(((frame - (bossStartFrame ?? 0)) / 60).toFixed(1)),
           damage: Math.max(0, startingLives - stats.lives),
@@ -626,6 +631,7 @@ try {
           support: supportSet.id,
           viewport: viewport.id,
           seed,
+          seedIndex,
           outcome: 'death',
           seconds: Number(((frame - (bossStartFrame ?? 0)) / 60).toFixed(1)),
           damage: Math.max(0, startingLives - stats.lives),
@@ -643,6 +649,7 @@ try {
       support: supportSet.id,
       viewport: viewport.id,
       seed,
+      seedIndex,
       outcome: 'timeout',
       seconds: maximumSeconds,
       damage: Math.max(0, startingLives - stats.lives),
@@ -654,17 +661,53 @@ try {
   };
 
   const results = [];
-  for (const missionNumber of missionNumbers) {
-    for (const tier of loadoutTiersForMission(missionNumber)) {
-      for (const supportSet of supportSets) {
-        for (const viewport of viewports) {
-          results.push(runTrial({ missionNumber, tier, supportSet, viewport }));
+  if (expectedCurve) {
+    const expectedSupport = supportSets.find((support) => support.id === 'none') ?? supportSets[0];
+    for (const missionNumber of missionNumbers) {
+      const tier = loadoutTiersForMission(missionNumber).find((entry) => entry.id === 'expected')
+        ?? loadoutTiersForMission(missionNumber)[0];
+      for (const viewport of viewports) {
+        for (let seedIndex = 1; seedIndex <= curveSeedCount; seedIndex += 1) {
+          results.push(runTrial({
+            missionNumber,
+            tier,
+            supportSet: expectedSupport,
+            viewport,
+            seedIndex
+          }));
+        }
+      }
+    }
+  } else {
+    for (const missionNumber of missionNumbers) {
+      for (const tier of loadoutTiersForMission(missionNumber)) {
+        for (const supportSet of supportSets) {
+          for (const viewport of viewports) {
+            results.push(runTrial({ missionNumber, tier, supportSet, viewport }));
+          }
         }
       }
     }
   }
 
-  const summary = missionNumbers.map((missionNumber) => {
+  const summary = expectedCurve
+    ? missionNumbers.flatMap((missionNumber) => viewports.map((viewport) => {
+      const rows = results.filter((result) => result.missionNumber === missionNumber && result.viewport === viewport.id);
+      const clears = rows.filter((result) => result.outcome === 'clear');
+      return {
+        missionNumber,
+        viewport: viewport.id,
+        clears: clears.length,
+        attempts: rows.length,
+        clearRate: Number((clears.length / Math.max(1, rows.length)).toFixed(3)),
+        medianClearSeconds: clears.length > 0
+          ? [...clears].sort((left, right) => left.seconds - right.seconds)[Math.floor(clears.length / 2)].seconds
+          : null,
+        deaths: rows.filter((result) => result.outcome === 'death').length,
+        timeouts: rows.filter((result) => result.outcome === 'timeout').length
+      };
+    }))
+    : missionNumbers.map((missionNumber) => {
     const rows = results.filter((result) => result.missionNumber === missionNumber);
     const clears = rows.filter((result) => result.outcome === 'clear');
     return {
@@ -692,7 +735,7 @@ try {
     summary,
     results
   };
-  if (writeArtifact) {
+  if (writeArtifact && !expectedCurve) {
     fs.mkdirSync(path.dirname(artifactPath), { recursive: true });
     fs.writeFileSync(artifactPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
   }

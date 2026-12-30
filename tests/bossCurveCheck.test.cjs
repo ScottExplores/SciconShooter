@@ -47,25 +47,69 @@ test('the curve rules fail when the curve breaks', async () => {
 
 test('the Archive curve requires a phone win on every boss and difficulty', async () => {
   const { evaluateBossArchiveCurve } = await loadRules();
-  const healthy = [5, 10, 60].map((missionNumber) => ({
+  const healthy = [5, 10, 60].flatMap((missionNumber) => ['mobile', 'desktop'].map((viewport) => ({
     missionNumber,
-    easy: { clears: 2, attempts: 8 },
-    medium: { clears: 1, attempts: 8 },
-    heroic: { clears: 1, attempts: 8 }
-  }));
+    viewport,
+    easy: { clears: 4, attempts: 8 },
+    medium: { clears: 3, attempts: 8 },
+    heroic: { clears: 2, attempts: 8 }
+  })));
   assert.deepEqual(evaluateBossArchiveCurve(healthy), { passed: true, failures: [] });
   const blocked = healthy.map((row) => (
-    row.missionNumber === 60 ? { ...row, heroic: { clears: 0, attempts: 8 } } : row
+    row.missionNumber === 60 && row.viewport === 'desktop' ? { ...row, heroic: { clears: 0, attempts: 8 } } : row
   ));
   assert.match(evaluateBossArchiveCurve(blocked).failures.join('\n'), /M60 heroic/);
+  const inverted = healthy.map((row) => (
+    row.missionNumber === 60 ? { ...row, easy: { clears: 2, attempts: 8 }, medium: { clears: 5, attempts: 8 }, heroic: { clears: 8, attempts: 8 } } : row
+  ));
+  assert.match(evaluateBossArchiveCurve(inverted).failures.join('\n'), /Medium/);
+});
+
+test('the late campaign curve rejects a meaningfully easier later boss', async () => {
+  const { evaluateExpectedCampaignCurve } = await loadRules();
+  const healthy = ['mobile', 'desktop'].flatMap((viewport) => (
+    [40, 45, 50, 59, 60].map((missionNumber, index) => ({
+      missionNumber,
+      viewport,
+      clears: 8 - index,
+      attempts: 8
+    }))
+  ));
+  assert.deepEqual(evaluateExpectedCampaignCurve(healthy), { passed: true, failures: [] });
+  const easierLate = healthy.map((row) => (
+    row.missionNumber === 50 ? { ...row, clears: 4 } : row.missionNumber === 59 ? { ...row, clears: 8 } : row
+  ));
+  assert.match(evaluateExpectedCampaignCurve(easierLate).failures.join('\n'), /M59/);
+  const blocked = healthy.map((row) => (
+    row.missionNumber === 40 && row.viewport === 'mobile' ? { ...row, clears: 0 } : row
+  ));
+  assert.match(evaluateExpectedCampaignCurve(blocked).failures.join('\n'), /M40 cleared 0/);
+  const earlyBlocked = [
+    ...healthy,
+    { missionNumber: 5, viewport: 'mobile', clears: 0, attempts: 8 },
+    { missionNumber: 5, viewport: 'desktop', clears: 8, attempts: 8 }
+  ];
+  assert.match(evaluateExpectedCampaignCurve(earlyBlocked).failures.join('\n'), /M5 cleared 0/);
+});
+
+test('Archive Easy must match the campaign fight on the same seeds', async () => {
+  const { evaluateArchiveEasyMatchesCampaign } = await loadRules();
+  const campaign = [{ missionNumber: 60, viewport: 'mobile', seedIndex: 1, seed: 'boss-curve:m60:s1', outcome: 'clear' }];
+  const archive = [{ missionNumber: 60, viewport: 'mobile', seedIndex: 1, seed: 'boss-curve:m60:s1', difficulty: 'easy', outcome: 'clear' }];
+  assert.deepEqual(evaluateArchiveEasyMatchesCampaign(campaign, archive), { passed: true, failures: [] });
+  const drifted = [{ ...archive[0], outcome: 'death' }];
+  assert.match(evaluateArchiveEasyMatchesCampaign(campaign, drifted).failures.join('\n'), /differs from the campaign fight/);
 });
 
 test('check script is wired up and never writes the artifact', () => {
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.scripts['check:boss-curve'], 'node tools/check-boss-curve.mjs');
   const script = read('tools/check-boss-curve.mjs');
-  assert.match(script, /simulate-campaign-boss-balance\.mjs'\), '--json'\]/);
+  assert.match(script, /simulate-campaign-boss-balance\.mjs/);
+  assert.match(script, /--expected-curve/);
   assert.match(script, /simulate-boss-archive-balance\.mjs/);
+  assert.match(script, /evaluateExpectedCampaignCurve/);
+  assert.match(script, /evaluateArchiveEasyMatchesCampaign/);
   assert.doesNotMatch(script, /--write'/);
   assert.match(script, /process\.exit\(1\)/);
   assert.ok(fs.existsSync(path.join(root, 'docs', 'BOSS_CURVE_CHECK.md')));

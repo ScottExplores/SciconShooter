@@ -3,7 +3,7 @@
 This is a pass/fail check that the Campaign boss difficulty curve still holds.
 
 ```bash
-npm run check:boss-curve               # fresh run of the real GameEngine, about 1 minute
+npm run check:boss-curve               # fresh run of the real GameEngine, about 20 minutes
 npm run check:boss-curve -- --artifact # quick: re-check the committed matrix only
 ```
 
@@ -20,7 +20,8 @@ Exit codes: `0` means the curve holds, `1` means the curve is broken (or, in `--
 - M59/M60 are harder than the opening commanders (M5–M20).
 - M60 must not clear more often than M59.
 - No timeouts, and no median clear above 120 s.
-- A fresh check also plays each Boss Archive commander at expected power on the phone viewport, eight seeds per difficulty. Easy, Medium, and Heroic must each clear at least once.
+- A fresh check also plays every commander at expected power on both phone viewports, 390×844 and 333×720, with eight shared seeds. Every boss must win at least once on each viewport. A later late-game boss from M40 through M60 may not win more than two fights more than any earlier late-game boss.
+- The same eight seeds play each Boss Archive commander on both viewports. Easy, Medium, and Heroic must each win at least once. A harder difficulty may not win more than two fights more than the difficulty below it. Archive Easy must use the same seed and produce the same outcome as the campaign fight.
 
 ## Keeping it current
 

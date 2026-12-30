@@ -481,7 +481,8 @@ try {
     // viewport for a Mission. Including the comparison axes in the seed made
     // viewport and power-tier deltas inseparable from a different boss RNG
     // sequence, which invalidated direct matrix comparisons.
-    const seed = `archive-balance:m${missionNumber}:${difficulty}:s${seedIndex}`;
+    // Same seed for every difficulty and for the matching campaign fight.
+    const seed = `boss-curve:m${missionNumber}:s${seedIndex}`;
     const engine = new GameEngine(stats, {
       campaign,
       previewMode: true,
@@ -615,6 +616,7 @@ try {
           support: supportSet.id,
           viewport: viewport.id,
           seed,
+          seedIndex,
           outcome: 'clear',
           seconds: Number(((frame - (bossStartFrame ?? 0)) / 60).toFixed(1)),
           damage: Math.max(0, startingLives - stats.lives),
@@ -632,6 +634,7 @@ try {
           support: supportSet.id,
           viewport: viewport.id,
           seed,
+          seedIndex,
           outcome: 'death',
           seconds: Number(((frame - (bossStartFrame ?? 0)) / 60).toFixed(1)),
           damage: Math.max(0, startingLives - stats.lives),
@@ -650,6 +653,7 @@ try {
       support: supportSet.id,
       viewport: viewport.id,
       seed,
+      seedIndex,
       outcome: 'timeout',
       seconds: maximumSeconds,
       damage: Math.max(0, startingLives - stats.lives),
@@ -664,27 +668,32 @@ try {
   const seedCount = 8;
   const expectedTier = (missionNumber) => loadoutTiersForMission(missionNumber).find((tier) => tier.id === 'expected');
   const noSupports = supportSets.find((support) => support.id === 'none') ?? supportSets[0];
-  const mobile = viewports.find((viewport) => viewport.id === 'mobile') ?? viewports[0];
   const results = [];
   for (const missionNumber of missionNumbers) {
     const tier = expectedTier(missionNumber);
-    for (const difficulty of difficulties) {
-      for (let seedIndex = 1; seedIndex <= seedCount; seedIndex += 1) {
-        results.push(runTrial({
-          missionNumber,
-          tier,
-          supportSet: noSupports,
-          viewport: mobile,
-          difficulty,
-          seedIndex
-        }));
+    for (const viewport of viewports) {
+      for (const difficulty of difficulties) {
+        for (let seedIndex = 1; seedIndex <= seedCount; seedIndex += 1) {
+          results.push(runTrial({
+            missionNumber,
+            tier,
+            supportSet: noSupports,
+            viewport,
+            difficulty,
+            seedIndex
+          }));
+        }
       }
     }
   }
 
-  const summary = missionNumbers.map((missionNumber) => {
+  const summary = missionNumbers.flatMap((missionNumber) => viewports.map((viewport) => {
     const byDifficulty = Object.fromEntries(difficulties.map((difficulty) => {
-      const rows = results.filter((result) => result.missionNumber === missionNumber && result.difficulty === difficulty);
+      const rows = results.filter((result) => (
+        result.missionNumber === missionNumber
+        && result.difficulty === difficulty
+        && result.viewport === viewport.id
+      ));
       const clears = rows.filter((result) => result.outcome === 'clear');
       return [difficulty, {
         clears: clears.length,
@@ -696,8 +705,8 @@ try {
         timeouts: rows.filter((result) => result.outcome === 'timeout').length
       }];
     }));
-    return { missionNumber, ...byDifficulty };
-  });
+    return { missionNumber, viewport: viewport.id, ...byDifficulty };
+  }));
 
   const payload = {
     metadata: {
@@ -718,10 +727,10 @@ try {
   if (jsonOnly) {
     console.log(JSON.stringify(payload, null, 2));
   } else {
-    console.log('Boss Archive expected-power mobile matrix');
-    console.log('Mission | Easy | Medium | Heroic');
+    console.log('Boss Archive expected-power matrix');
+    console.log('Mission | Viewport | Easy | Medium | Heroic');
     for (const row of summary) {
-      console.log(`M${row.missionNumber} | ${row.easy.clears}/${row.easy.attempts} | ${row.medium.clears}/${row.medium.attempts} | ${row.heroic.clears}/${row.heroic.attempts}`);
+      console.log(`M${row.missionNumber} | ${row.viewport} | ${row.easy.clears}/${row.easy.attempts} | ${row.medium.clears}/${row.medium.attempts} | ${row.heroic.clears}/${row.heroic.attempts}`);
     }
     if (verbose) {
       for (const result of results) {
