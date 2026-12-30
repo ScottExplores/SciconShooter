@@ -50,9 +50,9 @@ test('the Archive curve requires a phone win on every boss and difficulty', asyn
   const healthy = [5, 10, 60].flatMap((missionNumber) => ['mobile', 'desktop'].map((viewport) => ({
     missionNumber,
     viewport,
-    easy: { clears: 4, attempts: 8 },
-    medium: { clears: 3, attempts: 8 },
-    heroic: { clears: 2, attempts: 8 }
+    easy: { clears: 8, attempts: 8 },
+    medium: { clears: missionNumber <= 20 ? 6 : 4, attempts: 8 },
+    heroic: { clears: missionNumber <= 20 ? 5 : 3, attempts: 8 }
   })));
   assert.deepEqual(evaluateBossArchiveCurve(healthy), { passed: true, failures: [] });
   const blocked = healthy.map((row) => (
@@ -63,6 +63,14 @@ test('the Archive curve requires a phone win on every boss and difficulty', asyn
     row.missionNumber === 60 ? { ...row, easy: { clears: 2, attempts: 8 }, medium: { clears: 5, attempts: 8 }, heroic: { clears: 8, attempts: 8 } } : row
   ));
   assert.match(evaluateBossArchiveCurve(inverted).failures.join('\n'), /Medium/);
+  const steepEarly = healthy.map((row) => (
+    row.missionNumber === 10 ? { ...row, heroic: { clears: 3, attempts: 8 } } : row
+  ));
+  assert.match(evaluateBossArchiveCurve(steepEarly).failures.join('\n'), /M10 Heroic/);
+  const steepLate = healthy.map((row) => (
+    row.missionNumber === 60 ? { ...row, medium: { clears: 3, attempts: 8 }, heroic: { clears: 2, attempts: 8 } } : row
+  ));
+  assert.match(evaluateBossArchiveCurve(steepLate).failures.join('\n'), /M60 Medium/);
 });
 
 test('the late campaign curve rejects a meaningfully easier later boss', async () => {
@@ -72,7 +80,8 @@ test('the late campaign curve rejects a meaningfully easier later boss', async (
       missionNumber,
       viewport,
       clears: 8 - index,
-      attempts: 8
+      attempts: 8,
+      meanDamageFraction: Number((0.55 + index * 0.06).toFixed(3))
     }))
   ));
   assert.deepEqual(evaluateExpectedCampaignCurve(healthy), { passed: true, failures: [] });
@@ -90,6 +99,10 @@ test('the late campaign curve rejects a meaningfully easier later boss', async (
     { missionNumber: 5, viewport: 'desktop', clears: 8, attempts: 8 }
   ];
   assert.match(evaluateExpectedCampaignCurve(earlyBlocked).failures.join('\n'), /M5 cleared 0/);
+  const softerLate = healthy.map((row) => (
+    row.missionNumber === 50 ? { ...row, meanDamageFraction: 0.4 } : row
+  ));
+  assert.match(evaluateExpectedCampaignCurve(softerLate).failures.join('\n'), /M50 damage/);
 });
 
 test('Archive Easy must match the campaign fight on the same seeds', async () => {

@@ -61,6 +61,8 @@ const parseIdArgument = (name) => {
 const selectedTierIds = parseIdArgument('tiers');
 const selectedSupportIds = parseIdArgument('supports');
 const selectedViewportIds = parseIdArgument('viewports');
+const companionId = process.argv.find((argument) => argument.startsWith('--companion='))?.slice('--companion='.length);
+const companionLevel = Math.max(1, Math.min(5, Number(process.argv.find((argument) => argument.startsWith('--companion-level='))?.slice('--companion-level='.length)) || 4));
 
 const vite = await createServer({
   root: repositoryRoot,
@@ -128,6 +130,12 @@ try {
   ].filter(({ id }) => !selectedViewportIds || selectedViewportIds.has(id)));
   const supportSets = Object.freeze([
     Object.freeze({ id: 'none', companions: Object.freeze([]) }),
+    ...(companionId ? [Object.freeze({
+      id: companionId,
+      companions: Object.freeze([
+        Object.freeze({ slot: 'left', miniShipId: companionId, level: companionLevel })
+      ])
+    })] : []),
     Object.freeze({
       id: 'prism-beacon',
       companions: Object.freeze([
@@ -618,6 +626,7 @@ try {
           outcome: 'clear',
           seconds: Number(((frame - (bossStartFrame ?? 0)) / 60).toFixed(1)),
           damage: Math.max(0, startingLives - stats.lives),
+          startingLives,
           livesRemaining: stats.lives,
           bossHealthRemaining: 0,
           maximumHostileProjectiles,
@@ -635,6 +644,7 @@ try {
           outcome: 'death',
           seconds: Number(((frame - (bossStartFrame ?? 0)) / 60).toFixed(1)),
           damage: Math.max(0, startingLives - stats.lives),
+          startingLives,
           livesRemaining: stats.lives,
           bossHealthRemaining: Number(minimumBossHealthRatio.toFixed(3)),
           maximumHostileProjectiles,
@@ -653,6 +663,7 @@ try {
       outcome: 'timeout',
       seconds: maximumSeconds,
       damage: Math.max(0, startingLives - stats.lives),
+      startingLives,
       livesRemaining: stats.lives,
       bossHealthRemaining: Number(minimumBossHealthRatio.toFixed(3)),
       maximumHostileProjectiles,
@@ -662,7 +673,9 @@ try {
 
   const results = [];
   if (expectedCurve) {
-    const expectedSupport = supportSets.find((support) => support.id === 'none') ?? supportSets[0];
+    const expectedSupport = (companionId
+      ? supportSets.find((support) => support.id === companionId)
+      : supportSets.find((support) => support.id === 'none')) ?? supportSets[0];
     for (const missionNumber of missionNumbers) {
       const tier = loadoutTiersForMission(missionNumber).find((entry) => entry.id === 'expected')
         ?? loadoutTiersForMission(missionNumber)[0];
@@ -704,7 +717,11 @@ try {
           ? [...clears].sort((left, right) => left.seconds - right.seconds)[Math.floor(clears.length / 2)].seconds
           : null,
         deaths: rows.filter((result) => result.outcome === 'death').length,
-        timeouts: rows.filter((result) => result.outcome === 'timeout').length
+        timeouts: rows.filter((result) => result.outcome === 'timeout').length,
+        meanDamage: Number((rows.reduce((total, result) => total + result.damage, 0) / Math.max(1, rows.length)).toFixed(2)),
+        meanDamageFraction: Number((rows.reduce((total, result) => (
+          total + result.damage / Math.max(1, result.startingLives)
+        ), 0) / Math.max(1, rows.length)).toFixed(3))
       };
     }))
     : missionNumbers.map((missionNumber) => {

@@ -5,6 +5,10 @@ import {
   clampBossAttackTempo,
   isAuthoredCampaignCommanderEventId
 } from './gameplay/bosses/campaignBossPacing';
+import {
+  ARCHIVE_BEETLE_BOSS_DAMAGE_MULTIPLIER,
+  getMiniShipBossDamageMultiplier
+} from './miniShipCombatProgression';
 import { EntityType, GamePolishSettings, PowerupType, Stats } from '../types';
 import { CombatImpactBuffer, getProjectileCombatContact } from './gameplay/CombatImpactBuffer';
 import { ASSETS, GAME_CONFIG, COLORS } from '../constants';
@@ -1078,6 +1082,7 @@ export class Entity {
   // Projectile Ownership
   isPlayerShot: boolean = false;
   squadAbilityKind?: MiniShipAbilityKind;
+  squadCompanionLevel?: number;
   variant: number = 0;
   formation?: EnemyFormationMode;
   formationIndex: number = 0;
@@ -7978,6 +7983,7 @@ export class GameEngine {
     projectile.isPlayerShot = true;
     projectile.isMissile = Boolean(options.missile);
     projectile.squadAbilityKind = companion.ability;
+    projectile.squadCompanionLevel = companion.level;
     projectile.weaponKind = options.pierceCount ? 'ion' : 'pulse';
     projectile.weaponVisualLevel = companion.level - 1;
     projectile.weaponVisualStartFrame = this.frameCount;
@@ -12067,7 +12073,12 @@ export class GameEngine {
       2.2,
       Math.max(1, Math.sqrt(Math.max(1, damageableInstances.length)))
     );
-    const campaignTrim = String(configured.id ?? '').includes('stage-mirror-array-wave-7-checkpoint') ? 0.55 : 1;
+    const miniBossId = String(configured.id ?? '');
+    const campaignTrim = miniBossId.includes('stage-mirror-array-wave-7-checkpoint')
+      ? 0.42
+      : miniBossId.includes('stage-dark-matter-run-wave-5-checkpoint')
+        ? 0.62
+        : 1;
     const targetEncounterHealth = Number.isFinite(configuredEncounterHealth) && configuredEncounterHealth > 0
       ? configuredEncounterHealth * encounterHealthMultiplier * difficultyMultiplier * campaignTrim
       : baseEncounterHealth * difficultyMultiplier;
@@ -12197,8 +12208,9 @@ export class GameEngine {
       );
       mb.width = bossWidth;
       mb.height = bossHeight;
+      const campaignTrim = String(configured?.id ?? '').includes('stage-dark-matter-run-wave-5-checkpoint') ? 0.62 : 1;
       mb.hp = configured
-        ? Math.max(1, (Number(configured.health) || 1) * difficultyMultiplier)
+        ? Math.max(1, (Number(configured.health) || 1) * difficultyMultiplier * campaignTrim)
         : this.wave === 1 ? 44 : 45 + (this.wave * 22);
       mb.maxHp = mb.hp;
       mb.configuredBaseSpeed = configured ? Math.max(0.1, (Number(configured.speed) || 2) * difficultyMultiplier) : 2;
@@ -24722,11 +24734,15 @@ export class GameEngine {
             isBossTarget
           )
           : 1;
+        const supportBossScale = shot.squadAbilityKind && isBossTarget
+          ? getMiniShipBossDamageMultiplier(shot.squadCompanionLevel ?? 1)
+            * (shot.squadAbilityKind === 'homing-missile' ? ARCHIVE_BEETLE_BOSS_DAMAGE_MULTIPLIER : 1)
+          : 1;
         const dmg = (shot.type === EntityType.MISSILE
           ? shot.squadAbilityKind
             ? shot.damage * (isBossTarget ? 1.35 : 1)
             : (isBossTarget ? 8 : 5)
-          : shot.damage * (isBossTarget ? 1.35 : 1)) * representedRounds;
+          : shot.damage * (isBossTarget ? 1.35 : 1)) * representedRounds * supportBossScale;
         if (!shot.isBeam) {
           if (shot.representedRoundsRemaining > 0) {
             shot.hitTargetIds?.add(target.id);

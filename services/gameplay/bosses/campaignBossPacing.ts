@@ -64,7 +64,8 @@ export const clampBossAttackTempo = (value: unknown) => {
  * Dec 2026 difficulty-curve pass. Before it, early commanders were the
  * hardest fights in the Campaign (the scripted pilot lost every M5-M30 run
  * while clearing M35/M45). Values are multipliers on the authored event.
- * M45 Gloamforge Mantis is the untouched anchor of the late curve.
+ * M45 Gloamforge Mantis is eased off the late-curve peak so M50-M60 can
+ * step up behind it.
  */
 export const CAMPAIGN_BOSS_PACING: Readonly<Record<string, CampaignBossPacing>> = Object.freeze({
   // M5/M10/M20/M25 carry cannons. Every cannon hit also comes off the boss
@@ -88,20 +89,24 @@ export const CAMPAIGN_BOSS_PACING: Readonly<Record<string, CampaignBossPacing>> 
   'stage-rail-meridian-commander-major-boss': { health: 0.33 },
   // M35 Meridian Harrower
   'stage-singularity-reach-commander-major-boss': { health: 0.8 },
-  // M40 Aurora Oculus
-  'stage-gyroscope-array-commander-major-boss': { health: 0.74, timelineStretch: 1.18, tallPhoneProjectileCount: 0.86 },
+  // M40 Aurora Oculus. The gap-ring finale is spaced and warned so a Heroic
+  // hull does not die on the same late beat at 333x720.
+  'stage-gyroscope-array-commander-major-boss': { health: 0.74, timelineStretch: 1.24, projectileCount: 0.9, warning: 1.18, tallPhoneProjectileCount: 0.86 },
+  // M45 Gloamforge Mantis. Eased off the damage peak so later bosses can step up.
+  'stage-hammerhead-line-commander-major-boss': { health: 0.98, timelineStretch: 1.02, projectileCount: 0.97, warning: 1.04, tallPhoneProjectileCount: 0.96 },
   // M50 Umbra Needlewing
   // Umbra keeps its authored rhythm (its blackout/charge beats must not idle),
   // so it is paced by body health and shard density only. With the corner ram
   // a telegraphed, dodgeable side sweep on phone-width arenas, the fight's
   // pressure comes from a longer body and denser shards so it sits between
   // M45 and the route-B finale. Shard density saturates near 1.4-1.6.
-  'stage-crownclaw-frontier-commander-major-boss': { health: 0.6, projectileCount: 1.42, tallPhoneProjectileCount: 0.9 },
-  // M59 Cinderjaw Siege Beetle
-  'stage-hammerhead-line-route-b-cinderjaw': { health: 0.47, projectileCount: 0.88, shotInterval: 1.1, tallPhoneProjectileCount: 0.92 },
-  // M60 Vesperglass Mothmother. Phone arenas keep finale shots on screen
-  // longer, so the pattern is thinned just enough for a normal ship to finish.
-  'stage-crownclaw-frontier-route-b-vesperglass': { health: 0.45, timelineStretch: 1.12, projectileCount: 0.8, shotInterval: 1.12, projectileSpeed: 0.92, tallPhoneProjectileCount: 0.86 }
+  'stage-crownclaw-frontier-commander-major-boss': { health: 0.62, projectileCount: 1.48, tallPhoneProjectileCount: 0.92 },
+  // M59 Cinderjaw Siege Beetle. A little more hull and shot density than the
+  // previous phone pass, without closing the desktop fight.
+  'stage-hammerhead-line-route-b-cinderjaw': { health: 0.49, projectileCount: 0.92, shotInterval: 1.06, tallPhoneProjectileCount: 0.9 },
+  // M60 Vesperglass Mothmother. The tall phone keeps the finale thin enough
+  // for Medium and Heroic; the shorter arena carries a denser authored volley.
+  'stage-crownclaw-frontier-route-b-vesperglass': { health: 0.47, timelineStretch: 1.12, projectileCount: 0.9, shotInterval: 1.13, projectileSpeed: 0.92, tallPhoneProjectileCount: 0.7 }
 });
 
 let activePacingTable: Readonly<Record<string, CampaignBossPacing>> = CAMPAIGN_BOSS_PACING;
