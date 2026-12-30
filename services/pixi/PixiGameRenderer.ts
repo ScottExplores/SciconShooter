@@ -25,6 +25,7 @@ import {
 } from './boss-rigs/destroyedBossPartVisibility';
 import { EntityType, PowerupType } from '../../types';
 import { BOSS_CANNON_SCALE, CROWNCLAW_ARM_SCALE, Entity, GameEngine, VisualEffect } from '../gameLogic';
+import { getBossCombatEntranceY } from '../gameplay/bossHudClearance';
 import type { BossComponentState, BossPartId, GameRuntimeState, StageTakeoffPresentation } from '../gameLogic';
 import type { BossRigId } from '../../game-config/types';
 import {
@@ -5472,7 +5473,7 @@ export class PixiGameRenderer {
           targetDesignPoint: octarchTargetDesignPoint
         }
       : action;
-    const targetEntranceY = Math.max(72, Math.min(engine.height * 0.13, 116));
+    const targetEntranceY = getBossCombatEntranceY(engine.width, engine.height);
     const entranceProgress = clamp(
       (entity.y + entity.height) / Math.max(1, targetEntranceY + entity.height),
       0,

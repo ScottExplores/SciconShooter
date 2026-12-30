@@ -1688,7 +1688,7 @@ const CampaignMap: React.FC<CampaignMapProps> = ({
                     })}
                   </>
                 ) : (
-                  <p className="campaign-map-locked-copy">Mission intelligence, command-target identity, rewards, and mastery objectives remain encrypted.</p>
+                  <p className="campaign-map-locked-copy">Details stay encrypted.</p>
                 )}
                 <div className={`campaign-map-actions ${selectedMission.id === progress.recommendedMissionId ? 'is-current' : ''}`}>
                   {selectedMission.id !== progress.recommendedMissionId || routeAwayFromCurrent ? (

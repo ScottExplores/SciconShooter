@@ -1,3 +1,5 @@
+import { getPhoneBossHudClearanceY } from '../bossHudClearance';
+
 export const GATEKEEPER_PRIME_BOSS_ID = 'gatekeeper-prime' as const;
 
 export type GatekeeperPrimeAttackId =
@@ -344,7 +346,10 @@ export const sampleGatekeeperPrimePatrol = ({
   const x = minimumX + span * (0.5 - Math.cos(horizontalPhase * Math.PI * 2) * 0.5);
 
   const minimumY = clamp(
-    viewportHeight * (viewportWidth < 520 ? 0.092 : 0.105),
+    Math.max(
+      viewportHeight * (viewportWidth < 520 ? 0.092 : 0.105),
+      getPhoneBossHudClearanceY(viewportWidth)
+    ),
     viewportWidth < 520 ? 70 : 74,
     Math.max(74, viewportHeight * 0.15)
   );

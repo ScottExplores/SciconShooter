@@ -840,7 +840,7 @@ const SquadHangar: React.FC<SquadHangarProps> = ({
             <p className="mt-1 text-center text-[0.58rem] font-bold uppercase text-cyan-100/70">
               {walletConnected
                 ? 'Saved on this device · onchain items linked'
-                : 'Saved on this device · connect for minted/onchain items'}
+                : 'Saved on this device'}
             </p>
           </div>
         </section>

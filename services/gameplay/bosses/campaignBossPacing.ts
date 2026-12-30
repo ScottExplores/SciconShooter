@@ -93,20 +93,20 @@ export const CAMPAIGN_BOSS_PACING: Readonly<Record<string, CampaignBossPacing>> 
   // hull does not die on the same late beat at 333x720.
   'stage-gyroscope-array-commander-major-boss': { health: 0.74, timelineStretch: 1.24, projectileCount: 0.9, warning: 1.18, tallPhoneProjectileCount: 0.86 },
   // M45 Gloamforge Mantis. Eased off the damage peak so later bosses can step up.
-  'stage-hammerhead-line-commander-major-boss': { health: 0.98, timelineStretch: 1.02, projectileCount: 0.97, warning: 1.04, tallPhoneProjectileCount: 0.96 },
+  'stage-hammerhead-line-commander-major-boss': { health: 0.98, timelineStretch: 1.02, projectileCount: 1.16, warning: 1.04, tallPhoneProjectileCount: 0.8 },
   // M50 Umbra Needlewing
   // Umbra keeps its authored rhythm (its blackout/charge beats must not idle),
   // so it is paced by body health and shard density only. With the corner ram
   // a telegraphed, dodgeable side sweep on phone-width arenas, the fight's
   // pressure comes from a longer body and denser shards so it sits between
   // M45 and the route-B finale. Shard density saturates near 1.4-1.6.
-  'stage-crownclaw-frontier-commander-major-boss': { health: 0.6, projectileCount: 1.42, tallPhoneProjectileCount: 0.9 },
+  'stage-crownclaw-frontier-commander-major-boss': { health: 0.61, projectileCount: 1.26, tallPhoneProjectileCount: 1.1 },
   // M59 Cinderjaw Siege Beetle. A little more hull and shot density than the
   // previous phone pass, without closing the desktop fight.
   'stage-hammerhead-line-route-b-cinderjaw': { health: 0.49, projectileCount: 0.92, shotInterval: 1.06, tallPhoneProjectileCount: 0.9 },
   // M60 Vesperglass Mothmother. The tall phone keeps the finale thin enough
   // for Medium and Heroic; the shorter arena carries a denser authored volley.
-  'stage-crownclaw-frontier-route-b-vesperglass': { health: 0.45, timelineStretch: 1.12, projectileCount: 0.8, shotInterval: 1.12, projectileSpeed: 0.92, tallPhoneProjectileCount: 0.86 }
+  'stage-crownclaw-frontier-route-b-vesperglass': { health: 0.45, timelineStretch: 1.12, projectileCount: 0.83, shotInterval: 1.12, projectileSpeed: 0.92, tallPhoneProjectileCount: 0.83 }
 });
 
 let activePacingTable: Readonly<Record<string, CampaignBossPacing>> = CAMPAIGN_BOSS_PACING;

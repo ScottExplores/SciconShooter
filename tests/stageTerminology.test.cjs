@@ -72,7 +72,8 @@ test('top-level run progress is presented as Mission without renaming compatibil
   assert.doesNotMatch(missionRecord, /Gatekeeper Sector|Replication Rift|Deep Review Space/);
 
   assert.match(victoryOverlay, /Mission \{summary\.stage\}/);
-  assert.match(victoryOverlay, /All 20 missions cleared/);
+  assert.match(victoryOverlay, /All missions cleared/);
+  assert.doesNotMatch(victoryOverlay, /All 20 missions cleared/);
   assert.doesNotMatch(victoryOverlay, /All 20 stages cleared|>Stage \{summary\.stage\}</);
   // Beats are keyed to Sectors now, one per Sector, so the header names the
   // Sector. Rendering "Mission 3" for Sector 3 would have been simply wrong.

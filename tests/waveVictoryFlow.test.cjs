@@ -117,7 +117,8 @@ test('the victory overlay uses the layered Scicon reveal packs and shows mission
   assert.match(overlaySource, /`Mission \$\{summary\.nextStage\}`/);
   assert.match(overlaySource, /summary\.campaignComplete \|\| !summary\.hasNextStage/);
   assert.match(overlaySource, /Campaign Complete/);
-  assert.match(overlaySource, /All 20 missions cleared/);
+  assert.match(overlaySource, /All missions cleared/);
+  assert.doesNotMatch(overlaySource, /All 20 missions cleared/);
   assert.match(overlaySource, /Campaign Map/);
   assert.doesNotMatch(overlaySource, /Wave Complete|Checkpoint secured|is-wave-result|wave-record-shell-wave/);
   assert.match(overlaySource, /campaignSettlement/);

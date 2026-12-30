@@ -121,7 +121,10 @@ const playOpeningPhase = (event) => {
   engine.spawnBoss(structuredClone(event));
   const boss = engine.entities.find((entity) => entity.type === 'BOSS');
   assert.ok(boss?.bossTimeline, `${event.bossId} should enter with its authored timeline`);
-  const entrance = Math.max(72, Math.min(engine.height * 0.13, 116));
+  const entrance = Math.max(
+    Math.max(72, Math.min(engine.height * 0.13, 116)),
+    engine.width < 520 ? (engine.width >= 400 ? 119 : 117) : 0
+  );
   boss.y = entrance;
   boss.hp = boss.maxHp;
   const frames = Math.ceil(((event.timeline?.durationSeconds ?? 30) + 0.5) * 60);
@@ -200,7 +203,10 @@ const settleUmbra = (event) => {
   engine.spawnBoss(structuredClone(event));
   const boss = engine.entities.find((entity) => entity.type === 'BOSS');
   assert.ok(boss, 'Umbra should spawn');
-  const entrance = Math.max(72, Math.min(engine.height * 0.13, 116));
+  const entrance = Math.max(
+    Math.max(72, Math.min(engine.height * 0.13, 116)),
+    engine.width < 520 ? (engine.width >= 400 ? 119 : 117) : 0
+  );
   boss.y = entrance;
   boss.hp = boss.maxHp;
   for (let frame = 0; frame < 20; frame += 1) {
@@ -306,7 +312,10 @@ test('Meridian and Redline fly the re-entry sweep and still fire', () => {
     engine.spawnBoss(structuredClone(getSandboxBossKit(id)));
     const boss = engine.entities.find((entity) => entity.type === 'BOSS');
     assert.ok(boss, `${id} should spawn`);
-    const entrance = Math.max(72, Math.min(engine.height * 0.13, 116));
+    const entrance = Math.max(
+    Math.max(72, Math.min(engine.height * 0.13, 116)),
+    engine.width < 520 ? (engine.width >= 400 ? 119 : 117) : 0
+  );
     boss.y = 0;
     boss.hp = boss.maxHp;
     stepBoss(engine, boss, 30);
@@ -404,7 +413,10 @@ const simulateUmbraEncounter = (options) => {
   let lastX = null;
   let lastY = null;
   let charge = null;
-  const entrance = Math.max(72, Math.min(engine.height * 0.13, 116));
+  const entrance = Math.max(
+    Math.max(72, Math.min(engine.height * 0.13, 116)),
+    engine.width < 520 ? (engine.width >= 400 ? 119 : 117) : 0
+  );
   const frames = 60 * 30;
 
   for (let frame = 0; frame < frames; frame += 1) {

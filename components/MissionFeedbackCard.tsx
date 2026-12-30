@@ -123,7 +123,7 @@ const MissionFeedbackCard: React.FC<MissionFeedbackCardProps> = ({
 
   return (
     <section
-      className="mission-feedback-card"
+      className={`mission-feedback-card${rating ? '' : ' is-unrated'}`}
       data-testid="mission-feedback-card"
       aria-labelledby="mission-feedback-title"
     >
@@ -168,7 +168,7 @@ const MissionFeedbackCard: React.FC<MissionFeedbackCardProps> = ({
             })}
           </div>
           <textarea
-            className="mission-feedback-comment"
+            className={`mission-feedback-comment${rating ? '' : ' is-collapsed'}`}
             value={comment}
             maxLength={COMMENT_LIMIT}
             rows={2}
