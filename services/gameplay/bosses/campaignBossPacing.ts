@@ -84,7 +84,7 @@ export const CAMPAIGN_BOSS_PACING: Readonly<Record<string, CampaignBossPacing>> 
   // M35 Meridian Harrower
   'stage-singularity-reach-commander-major-boss': { health: 0.8 },
   // M40 Aurora Oculus
-  'stage-gyroscope-array-commander-major-boss': { health: 0.68, timelineStretch: 1.15 },
+  'stage-gyroscope-array-commander-major-boss': { health: 0.88, timelineStretch: 1.28 },
   // M50 Umbra Needlewing
   // Umbra keeps its authored rhythm (its blackout/charge beats must not idle),
   // so it is paced by body health and shard density only. With the corner ram
@@ -93,9 +93,10 @@ export const CAMPAIGN_BOSS_PACING: Readonly<Record<string, CampaignBossPacing>> 
   // M45 and the route-B finale. Shard density saturates near 1.4-1.6.
   'stage-crownclaw-frontier-commander-major-boss': { health: 0.62, projectileCount: 1.6 },
   // M59 Cinderjaw Siege Beetle
-  'stage-hammerhead-line-route-b-cinderjaw': { health: 0.45 },
-  // M60 Vesperglass Mothmother
-  'stage-crownclaw-frontier-route-b-vesperglass': { health: 0.48, timelineStretch: 1.1 }
+  'stage-hammerhead-line-route-b-cinderjaw': { health: 0.48, projectileCount: 0.86, shotInterval: 1.12 },
+  // M60 Vesperglass Mothmother. Phone arenas keep finale shots on screen
+  // longer, so the pattern is thinned just enough for a normal ship to finish.
+  'stage-crownclaw-frontier-route-b-vesperglass': { health: 0.46, timelineStretch: 1.12, projectileCount: 0.84, shotInterval: 1.1, projectileSpeed: 0.94 }
 });
 
 let activePacingTable: Readonly<Record<string, CampaignBossPacing>> = CAMPAIGN_BOSS_PACING;

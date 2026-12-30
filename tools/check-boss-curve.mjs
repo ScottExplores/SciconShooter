@@ -13,7 +13,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { evaluateCampaignBossCurve } from './campaign-boss-curve-rules.mjs';
+import { evaluateBossArchiveCurve, evaluateCampaignBossCurve } from './campaign-boss-curve-rules.mjs';
 import { computeCampaignBossBalanceSourceDigest } from './campaign-boss-balance-digest.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -73,16 +73,9 @@ if (!useArtifact) {
   const archiveFailures = [];
   for (const row of archiveSummary) {
     console.log(`M${row.missionNumber} | ${row.easy.clears}/${row.easy.attempts} | ${row.medium.clears}/${row.medium.attempts} | ${row.heroic.clears}/${row.heroic.attempts}`);
-    if (row.easy.clears >= 3 && row.heroic.clears < 1) {
-      archiveFailures.push(`M${row.missionNumber} Heroic cleared ${row.heroic.clears}/${row.heroic.attempts} at expected power`);
-    }
-    if (row.missionNumber === 5 && row.heroic.clears < 1) {
-      archiveFailures.push('M5 Heroic must be winnable at expected power');
-    }
-    if (row.easy.clears >= 3 && row.medium.clears < 1) {
-      archiveFailures.push(`M${row.missionNumber} Medium cleared ${row.medium.clears}/${row.medium.attempts} at expected power`);
-    }
   }
+  const archiveVerdict = evaluateBossArchiveCurve(archiveSummary);
+  archiveFailures.push(...archiveVerdict.failures);
   if (archiveFailures.length > 0) {
     console.log('FAIL: Boss Archive difficulty steps are broken:');
     for (const failure of archiveFailures) console.log(`  - ${failure}`);

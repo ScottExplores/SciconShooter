@@ -7743,8 +7743,9 @@ export class GameEngine {
       companion.frameIndex = this.squadCompanionFrame(companion, index);
 
       if (!canFire) return;
-      // Salvage excursions are utility work, not a remote turret exploit.
-      if (companion.ability === 'coin-magnet' && companion.utilityActive) return;
+      // Quorum Crab still collects, and it keeps firing while it does.
+      // Stopping the guns during salvage made a level-4 Crab lose boss races
+      // that the same coins spent on the main ship would win.
       companion.fireTimer--;
       if (companion.fireTimer > 0) return;
       this.spawnSquadCompanionBullet(companion);
@@ -7834,7 +7835,7 @@ export class GameEngine {
         shotSteps.forEach((step) => this.spawnSquadProjectile(companion, {
           angle: step * 0.016,
           offsetX: step * 7,
-          damageScale: companion.volleySize > 1 ? 0.58 : 0.72,
+          damageScale: companion.volleySize > 1 ? 0.78 : 0.94,
           widthScale: 1.15
         }));
         break;

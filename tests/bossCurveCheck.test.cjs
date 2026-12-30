@@ -38,6 +38,26 @@ test('the curve rules fail when the curve breaks', async () => {
   const slog = healthyCurve();
   slog[6] = { ...slog[6], timeouts: 1, medianClearSeconds: 140 };
   assert.equal(evaluateCampaignBossCurve(slog).failures.length, 2);
+
+  const easierFinale = healthyCurve().map((row) => (
+    row.missionNumber === 60 ? { ...row, clears: row.clears + 2, clearRate: Number(((row.clears + 2) / 18).toFixed(3)) } : row
+  ));
+  assert.match(evaluateCampaignBossCurve(easierFinale).failures.join('\n'), /M60/);
+});
+
+test('the Archive curve requires a phone win on every boss and difficulty', async () => {
+  const { evaluateBossArchiveCurve } = await loadRules();
+  const healthy = [5, 10, 60].map((missionNumber) => ({
+    missionNumber,
+    easy: { clears: 2, attempts: 8 },
+    medium: { clears: 1, attempts: 8 },
+    heroic: { clears: 1, attempts: 8 }
+  }));
+  assert.deepEqual(evaluateBossArchiveCurve(healthy), { passed: true, failures: [] });
+  const blocked = healthy.map((row) => (
+    row.missionNumber === 60 ? { ...row, heroic: { clears: 0, attempts: 8 } } : row
+  ));
+  assert.match(evaluateBossArchiveCurve(blocked).failures.join('\n'), /M60 heroic/);
 });
 
 test('check script is wired up and never writes the artifact', () => {
