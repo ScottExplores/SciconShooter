@@ -33,3 +33,13 @@ test('SS-7 support tuning: utility reach and recharge', () => {
 test('SS-7 support tuning: a slightly steeper per-level support damage curve', () => {
   assert.match(read('services/miniShipCombatProgression.ts'), /safeLevel >= 4 \? 0\.22 : 0/);
 });
+
+test('level-4 supports hit bosses harder, and Archive Beetle keeps its wave missiles', () => {
+  const progression = read('services/miniShipCombatProgression.ts');
+  assert.match(progression, /safeLevel >= 4 \? 1\.32 : 1\.1/);
+  assert.match(progression, /ARCHIVE_BEETLE_BOSS_DAMAGE_MULTIPLIER = 1\.24/);
+  assert.equal(damageOf('archive-beetle'), 1.12);
+  const engine = read('services/gameLogic.ts');
+  assert.match(engine, /getMiniShipBossDamageMultiplier\(shot\.squadCompanionLevel \?\? 1\)/);
+  assert.match(engine, /shot\.squadAbilityKind === 'homing-missile' \? ARCHIVE_BEETLE_BOSS_DAMAGE_MULTIPLIER : 1/);
+});

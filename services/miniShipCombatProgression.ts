@@ -9,6 +9,19 @@ export const getMiniShipDamageMultiplier = (level: number) => {
   return 1 + ((safeLevel - 1) * 0.30) + (safeLevel >= 4 ? 0.22 : 0) + (safeLevel >= 5 ? 0.12 : 0);
 };
 
+/**
+ * Boss and mini-boss hulls take extra support damage. Level 4 is the usual
+ * Campaign spend, so that step is the one that makes a support a real upgrade
+ * over the same ship flying alone. Wave enemies keep the ordinary curve.
+ */
+export const getMiniShipBossDamageMultiplier = (level: number) => {
+  const safeLevel = clampMiniShipLevel(level);
+  return safeLevel >= 4 ? 1.32 : 1.1;
+};
+
+/** Archive Beetle keeps its reduced wave missiles and hits single targets harder. */
+export const ARCHIVE_BEETLE_BOSS_DAMAGE_MULTIPLIER = 1.24;
+
 /** Cadence improves at every level while retaining a safe mobile-friendly floor. */
 export const getMiniShipFireIntervalFrames = (baseIntervalFrames: number, level: number) => {
   const safeLevel = clampMiniShipLevel(level);

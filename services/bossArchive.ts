@@ -81,17 +81,17 @@ export const getBossArchiveDifficulty = (value: unknown): BossArchiveDifficultyC
  * make Medium a smaller climb, and keep Heroic hard but finishable.
  */
 const BOSS_ARCHIVE_MISSION_DIFFICULTY: Readonly<Record<number, Readonly<Record<'medium' | 'heroic', Readonly<{ healthMultiplier: number; tempoMultiplier: number }>>>>> = Object.freeze({
-  5: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.08, tempoMultiplier: 1.02 }), heroic: Object.freeze({ healthMultiplier: 1.18, tempoMultiplier: 1.06 }) }),
-  10: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.12, tempoMultiplier: 1.03 }), heroic: Object.freeze({ healthMultiplier: 1.22, tempoMultiplier: 1.05 }) }),
-  15: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.14, tempoMultiplier: 1.05 }), heroic: Object.freeze({ healthMultiplier: 1.24, tempoMultiplier: 1.08 }) }),
-  20: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.12, tempoMultiplier: 1.03 }), heroic: Object.freeze({ healthMultiplier: 1.16, tempoMultiplier: 1.03 }) }),
+  5: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.08, tempoMultiplier: 1.02 }), heroic: Object.freeze({ healthMultiplier: 1.12, tempoMultiplier: 1.03 }) }),
+  10: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.1, tempoMultiplier: 1.02 }), heroic: Object.freeze({ healthMultiplier: 1.16, tempoMultiplier: 1.03 }) }),
+  15: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.12, tempoMultiplier: 1.03 }), heroic: Object.freeze({ healthMultiplier: 1.16, tempoMultiplier: 1.04 }) }),
+  20: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.04, tempoMultiplier: 1 }), heroic: Object.freeze({ healthMultiplier: 1.08, tempoMultiplier: 1.01 }) }),
   25: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.14, tempoMultiplier: 1.03 }), heroic: Object.freeze({ healthMultiplier: 1.22, tempoMultiplier: 1.04 }) }),
   30: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.22, tempoMultiplier: 1.08 }), heroic: Object.freeze({ healthMultiplier: 1.74, tempoMultiplier: 1.28 }) }),
   35: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.08, tempoMultiplier: 1.03 }), heroic: Object.freeze({ healthMultiplier: 1.18, tempoMultiplier: 1.05 }) }),
-  40: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.06, tempoMultiplier: 1.01 }), heroic: Object.freeze({ healthMultiplier: 1.1, tempoMultiplier: 1.02 }) }),
+  40: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.05, tempoMultiplier: 1.01 }), heroic: Object.freeze({ healthMultiplier: 1.08, tempoMultiplier: 1.01 }) }),
   45: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.06, tempoMultiplier: 1.02 }), heroic: Object.freeze({ healthMultiplier: 1.12, tempoMultiplier: 1.03 }) }),
   50: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.04, tempoMultiplier: 1.01 }), heroic: Object.freeze({ healthMultiplier: 1.08, tempoMultiplier: 1.02 }) }),
-  59: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.03, tempoMultiplier: 1 }), heroic: Object.freeze({ healthMultiplier: 1.04, tempoMultiplier: 1 }) }),
+  59: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.03, tempoMultiplier: 1 }), heroic: Object.freeze({ healthMultiplier: 1.02, tempoMultiplier: 1 }) }),
   60: Object.freeze({ medium: Object.freeze({ healthMultiplier: 1.02, tempoMultiplier: 1 }), heroic: Object.freeze({ healthMultiplier: 1.04, tempoMultiplier: 1 }) })
 });
 
