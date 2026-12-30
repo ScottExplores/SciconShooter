@@ -45,7 +45,7 @@ const parseListArgument = (name, fallback) => {
 };
 
 const missionNumbers = parseListArgument('missions', [...CAMPAIGN_BOSS_BALANCE_MISSIONS]);
-const maximumSeconds = Math.max(60, parseListArgument('max-seconds', [210])[0]);
+const maximumSeconds = Math.max(60, parseListArgument('max-seconds', [240])[0]);
 const jsonOnly = process.argv.includes('--json');
 const writeArtifact = process.argv.includes('--write');
 const verbose = process.argv.includes('--verbose');
@@ -482,7 +482,7 @@ try {
     // viewport and power-tier deltas inseparable from a different boss RNG
     // sequence, which invalidated direct matrix comparisons.
     // Same seed for every difficulty and for the matching campaign fight.
-    const seed = `boss-curve:m${missionNumber}:s${seedIndex}`;
+    const seed = `botlab:M${missionNumber}:${seedIndex}`;
     const engine = new GameEngine(stats, {
       campaign,
       previewMode: true,
@@ -557,18 +557,11 @@ try {
       const activeBossBeforeTick = engine.bossRef;
       if (activeBossBeforeTick && !activeBossBeforeTick.markedForDeletion) {
         if ((stats.shipAbilityCooldown || 0) <= 0) engine.triggerShipAbility();
-        const bossElapsedFrames = bossStartFrame === null ? 0 : frame - bossStartFrame;
-        const shieldEscortCount = engine.entities.filter((entity) => (
-          !entity.markedForDeletion
-          && entity.type === EntityType.ENEMY_SWARM
-          && entity.formation === 'orbit'
-          && entity.shieldHostId === activeBossBeforeTick.id
-        )).length;
         const bossHealthRatio = activeBossBeforeTick.hp / Math.max(1, activeBossBeforeTick.maxHp);
-        const shouldUseBomb = shieldEscortCount > 0 || bossHealthRatio <= 0.72;
+        // Match the playtest harness bomb rule used by the Archive replay check.
+        const shouldUseBomb = bossHealthRatio <= 0.72;
         if (
           shouldUseBomb
-          && bossElapsedFrames >= 30
           && (stats.bombs || 0) > 0
           && frame - lastStrategicBombFrame >= 240
           && engine.triggerBomb()

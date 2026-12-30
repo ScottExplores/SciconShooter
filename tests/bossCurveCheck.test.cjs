@@ -107,8 +107,8 @@ test('the late campaign curve rejects a meaningfully easier later boss', async (
 
 test('Archive Easy must match the campaign fight on the same seeds', async () => {
   const { evaluateArchiveEasyMatchesCampaign } = await loadRules();
-  const campaign = [{ missionNumber: 60, viewport: 'mobile', seedIndex: 1, seed: 'boss-curve:m60:s1', outcome: 'clear' }];
-  const archive = [{ missionNumber: 60, viewport: 'mobile', seedIndex: 1, seed: 'boss-curve:m60:s1', difficulty: 'easy', outcome: 'clear' }];
+  const campaign = [{ missionNumber: 60, viewport: 'mobile', seedIndex: 1, seed: 'botlab:M60:1', outcome: 'clear' }];
+  const archive = [{ missionNumber: 60, viewport: 'mobile', seedIndex: 1, seed: 'botlab:M60:1', difficulty: 'easy', outcome: 'clear' }];
   assert.deepEqual(evaluateArchiveEasyMatchesCampaign(campaign, archive), { passed: true, failures: [] });
   const drifted = [{ ...archive[0], outcome: 'death' }];
   assert.match(evaluateArchiveEasyMatchesCampaign(campaign, drifted).failures.join('\n'), /differs from the campaign fight/);

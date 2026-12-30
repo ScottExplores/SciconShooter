@@ -100,7 +100,7 @@ test('M25 keeps its cannon-first pacing and Umbra sits between M45 and the final
   const pacing = readSource('services/gameplay/bosses/campaignBossPacing.ts');
   assert.match(pacing, /'stage-prism-expanse-commander-major-boss': \{ health: 0\.64, timelineStretch: 1\.6,/);
   assert.match(pacing, /tallPhoneProjectileCount: 0\.82/);
-  assert.match(pacing, /'stage-crownclaw-frontier-commander-major-boss': \{ health: 0\.62, projectileCount: 1\.48,/);
+  assert.match(pacing, /'stage-crownclaw-frontier-commander-major-boss': \{ health: 0\.6, projectileCount: 1\.42,/);
 });
 
 test('balance tool measures the live boss hitbox and can leave a side-sweep lane', () => {

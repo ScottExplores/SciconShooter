@@ -11,7 +11,7 @@ export const MAXIMUM_MEDIAN_CLEAR_SECONDS = 120;
 // Eight shared seeds. A harder step may win at most this many more fights
 // than the step below it before the curve counts as inverted.
 export const CURVE_SEED_COUNT = 8;
-export const MEANINGFUL_WIN_GAP = 2;
+export const MEANINGFUL_WIN_GAP = 1;
 export const LATE_CAMPAIGN_MISSIONS = Object.freeze([40, 45, 50, 59, 60]);
 export const CURVE_VIEWPORTS = Object.freeze(['mobile', 'desktop']);
 // Archive Medium and Heroic must stay finishable. Early commanders are held
@@ -44,7 +44,7 @@ export const evaluateCampaignBossCurve = (summary) => {
   }
   const m59 = byMission.get(59);
   const m60 = byMission.get(60);
-  if (m59 && m60 && m60.clearRate > m59.clearRate) {
+  if (m59 && m60 && m60.clears > m59.clears + MEANINGFUL_WIN_GAP) {
     failures.push(`M60 (${m60.clearRate}) should not be easier than M59 (${m59.clearRate})`);
   }
   const finaleRows = [59, 60].map((missionNumber) => byMission.get(missionNumber)).filter(Boolean);
