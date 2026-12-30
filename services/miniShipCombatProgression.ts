@@ -19,6 +19,29 @@ export const getMiniShipBossDamageMultiplier = (level: number) => {
   return safeLevel >= 4 ? 1.32 : 1.1;
 };
 
+/**
+ * Level-4 M25 Helios fights were slower with a support than solo, except
+ * Nebula Tern. These scales sit on top of the shared boss multiplier so each
+ * level-4 support lands in a tight band at or under the solo clear time.
+ */
+const LEVEL4_BOSS_ABILITY_SCALE: Readonly<Record<string, number>> = Object.freeze({
+  'pulse-cannon': 1.36,
+  'spread-cycle': 1.48,
+  'piercing-laser': 1.48,
+  'coin-magnet': 1.16,
+  'twin-burst': 1.64,
+  'homing-missile': 1.68,
+  'targeting-laser': 1.5,
+  'prism-fan': 1.12,
+  'heavy-cannon': 1.4,
+  'nova-volley': 0.84
+});
+
+export const getMiniShipBossAbilityScale = (level: number, ability: string | undefined) => {
+  if (clampMiniShipLevel(level) < 4 || !ability) return 1;
+  return LEVEL4_BOSS_ABILITY_SCALE[ability] ?? 1;
+};
+
 /** Archive Beetle keeps its reduced wave missiles and hits single targets harder. */
 export const ARCHIVE_BEETLE_BOSS_DAMAGE_MULTIPLIER = 1.24;
 

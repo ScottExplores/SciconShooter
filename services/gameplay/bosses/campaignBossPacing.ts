@@ -100,13 +100,13 @@ export const CAMPAIGN_BOSS_PACING: Readonly<Record<string, CampaignBossPacing>> 
   // a telegraphed, dodgeable side sweep on phone-width arenas, the fight's
   // pressure comes from a longer body and denser shards so it sits between
   // M45 and the route-B finale. Shard density saturates near 1.4-1.6.
-  'stage-crownclaw-frontier-commander-major-boss': { health: 0.62, projectileCount: 1.48, tallPhoneProjectileCount: 0.92 },
+  'stage-crownclaw-frontier-commander-major-boss': { health: 0.6, projectileCount: 1.42, tallPhoneProjectileCount: 0.9 },
   // M59 Cinderjaw Siege Beetle. A little more hull and shot density than the
   // previous phone pass, without closing the desktop fight.
   'stage-hammerhead-line-route-b-cinderjaw': { health: 0.49, projectileCount: 0.92, shotInterval: 1.06, tallPhoneProjectileCount: 0.9 },
   // M60 Vesperglass Mothmother. The tall phone keeps the finale thin enough
   // for Medium and Heroic; the shorter arena carries a denser authored volley.
-  'stage-crownclaw-frontier-route-b-vesperglass': { health: 0.47, timelineStretch: 1.12, projectileCount: 0.9, shotInterval: 1.13, projectileSpeed: 0.92, tallPhoneProjectileCount: 0.7 }
+  'stage-crownclaw-frontier-route-b-vesperglass': { health: 0.45, timelineStretch: 1.12, projectileCount: 0.8, shotInterval: 1.12, projectileSpeed: 0.92, tallPhoneProjectileCount: 0.86 }
 });
 
 let activePacingTable: Readonly<Record<string, CampaignBossPacing>> = CAMPAIGN_BOSS_PACING;

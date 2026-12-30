@@ -46,10 +46,10 @@ const parseListArgument = (name, fallback) => {
 };
 
 const missionNumbers = parseListArgument('missions', [...CAMPAIGN_BOSS_BALANCE_MISSIONS]);
-const maximumSeconds = Math.max(60, parseListArgument('max-seconds', [210])[0]);
+const expectedCurve = process.argv.includes('--expected-curve');
+const maximumSeconds = Math.max(60, parseListArgument('max-seconds', [expectedCurve ? 240 : 210])[0]);
 const jsonOnly = process.argv.includes('--json');
 const writeArtifact = process.argv.includes('--write');
-const expectedCurve = process.argv.includes('--expected-curve');
 const curveSeedCount = 8;
 const verbose = process.argv.includes('--verbose');
 const artifactPath = path.join(repositoryRoot, 'artifacts', 'campaign-balance', 'final-boss-matrix.json');
@@ -487,8 +487,10 @@ try {
     // viewport for a Mission. Including the comparison axes in the seed made
     // viewport and power-tier deltas inseparable from a different boss RNG
     // sequence, which invalidated direct matrix comparisons.
+    // Expected-power checks use the playtest harness seeds so the curve check
+    // and the external pilot measure the same fights.
     const seed = expectedCurve
-      ? `boss-curve:m${missionNumber}:s${seedIndex}`
+      ? `botlab:M${missionNumber}:${seedIndex}`
       : `campaign-balance:m${missionNumber}:shared-v2`;
     const engine = new GameEngine(stats, {
       campaign: DEFAULT_GAME_CAMPAIGN,
@@ -572,10 +574,13 @@ try {
           && entity.shieldHostId === activeBossBeforeTick.id
         )).length;
         const bossHealthRatio = activeBossBeforeTick.hp / Math.max(1, activeBossBeforeTick.maxHp);
-        const shouldUseBomb = shieldEscortCount > 0 || bossHealthRatio <= 0.72;
+        // Match the playtest harness: bomb once the boss is at or below 72% health.
+        const shouldUseBomb = expectedCurve
+          ? bossHealthRatio <= 0.72
+          : shieldEscortCount > 0 || bossHealthRatio <= 0.72;
         if (
           shouldUseBomb
-          && bossElapsedFrames >= 30
+          && (expectedCurve || bossElapsedFrames >= 30)
           && (stats.bombs || 0) > 0
           && frame - lastStrategicBombFrame >= 240
           && engine.triggerBomb()

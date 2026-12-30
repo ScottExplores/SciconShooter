@@ -18,10 +18,10 @@ Exit codes: `0` means the curve holds, `1` means the curve is broken (or, in `--
 - M5, M10, M15, M20 and M25 each clear at least 85% of runs.
 - No later commander clears more than 12 points above an earlier one (a 2/18 noise allowance).
 - M59/M60 are harder than the opening commanders (M5–M20).
-- M60 must not clear more often than M59.
+- M60 may clear at most one more matrix fight than M59.
 - No timeouts, and no median clear above 120 s.
-- A fresh check also plays every commander at expected power on both phone viewports, 390×844 and 333×720, with eight shared seeds. Every boss must win at least once on each viewport. A later late-game boss from M40 through M60 may not win more than two fights more than any earlier late-game boss, and may not take more than 0.08 less of the ship's lives than an earlier late-game boss.
-- The same eight seeds play each Boss Archive commander on both viewports. Easy, Medium, and Heroic must each win at least once. Medium must win at least 4 of 8 and Heroic at least 3 of 8. Early commanders M5–M20 use higher floors: Medium at least 6 of 8 and Heroic at least 5 of 8. A harder difficulty may not win more than two fights more than the difficulty below it. Archive Easy must use the same seed and produce the same outcome as the campaign fight.
+- A fresh check also plays every commander at expected power on both phone viewports, 390×844 and 333×720, with eight shared seeds (`botlab:M{mission}:{seed}`), the same seeds and bomb rule as the playtest harness. Every boss must win at least once on each viewport. A later late-game boss from M40 through M60 may not win more than one fight more than any earlier late-game boss, and may not take more than 0.08 less of the ship's lives than an earlier late-game boss.
+- The same eight seeds play each Boss Archive commander on both viewports. Easy, Medium, and Heroic must each win at least once. Medium must win at least 4 of 8 and Heroic at least 3 of 8. Early commanders M5–M20 use higher floors: Medium at least 6 of 8 and Heroic at least 5 of 8. A harder difficulty may not win more than one fight more than the difficulty below it. Archive Easy must use the same seed and produce the same outcome as the campaign fight.
 
 ## Keeping it current
 

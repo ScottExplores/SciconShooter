@@ -7,6 +7,7 @@ import {
 } from './gameplay/bosses/campaignBossPacing';
 import {
   ARCHIVE_BEETLE_BOSS_DAMAGE_MULTIPLIER,
+  getMiniShipBossAbilityScale,
   getMiniShipBossDamageMultiplier
 } from './miniShipCombatProgression';
 import { EntityType, GamePolishSettings, PowerupType, Stats } from '../types';
@@ -24736,6 +24737,7 @@ export class GameEngine {
           : 1;
         const supportBossScale = shot.squadAbilityKind && isBossTarget
           ? getMiniShipBossDamageMultiplier(shot.squadCompanionLevel ?? 1)
+            * getMiniShipBossAbilityScale(shot.squadCompanionLevel ?? 1, shot.squadAbilityKind)
             * (shot.squadAbilityKind === 'homing-missile' ? ARCHIVE_BEETLE_BOSS_DAMAGE_MULTIPLIER : 1)
           : 1;
         const dmg = (shot.type === EntityType.MISSILE
