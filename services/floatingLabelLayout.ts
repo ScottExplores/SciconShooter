@@ -4,6 +4,12 @@ const FLOATING_LABEL_LETTER_SPACING = 1;
 
 export const FLOATING_LABEL_SAFE_INSET = 8;
 
+/** Phone side controls cover the playfield edges. Mission banners shrink until the centered text clears those buttons. */
+export const missionBannerSafeInset = (viewportWidth: number) => {
+  if (!Number.isFinite(viewportWidth) || viewportWidth >= 520) return FLOATING_LABEL_SAFE_INSET;
+  return Math.max(FLOATING_LABEL_SAFE_INSET, Math.ceil(viewportWidth * 0.18));
+};
+
 export const estimateFloatingLabelWidth = (text: string, fontSize: number) => {
   const letters = Array.from(text).length;
   if (letters <= 0 || fontSize <= 0) return 0;
@@ -17,8 +23,18 @@ export const fitFloatingLabelFontSize = (
   inset = FLOATING_LABEL_SAFE_INSET
 ) => {
   if (!Number.isFinite(fontSize) || fontSize <= 0) return fontSize;
-  if (!Number.isFinite(viewportWidth) || viewportWidth <= inset * 2) return fontSize;
-  const available = viewportWidth - inset * 2;
+  let safeInset = inset === FLOATING_LABEL_SAFE_INSET ? missionBannerSafeInset(viewportWidth) : inset;
+  if (!Number.isFinite(viewportWidth) || viewportWidth <= safeInset * 2) return fontSize;
+  // A very long banner cannot stay readable inside the phone-control inset.
+  // Keep the screen-edge inset for that case so the words stay on screen.
+  if (
+    inset === FLOATING_LABEL_SAFE_INSET
+    && safeInset > FLOATING_LABEL_SAFE_INSET
+    && estimateFloatingLabelWidth(text, 12) > viewportWidth - safeInset * 2
+  ) {
+    safeInset = FLOATING_LABEL_SAFE_INSET;
+  }
+  const available = viewportWidth - safeInset * 2;
   let fitted = fontSize;
   while (fitted > 8 && estimateFloatingLabelWidth(text, fitted) > available) fitted -= 1;
   return fitted;
