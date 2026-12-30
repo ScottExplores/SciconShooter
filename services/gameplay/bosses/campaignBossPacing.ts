@@ -33,6 +33,11 @@ export interface CampaignBossPacing {
   readonly projectileSpeed?: number;
   /** Multiplies telegraph warning seconds on timeline clips. */
   readonly warning?: number;
+  /**
+   * Extra projectile-count scale on the taller 390x844 phone, where late
+   * barrages stay on screen longer than on the 333x720 arena.
+   */
+  readonly tallPhoneProjectileCount?: number;
 }
 
 /**
@@ -78,25 +83,25 @@ export const CAMPAIGN_BOSS_PACING: Readonly<Record<string, CampaignBossPacing>> 
   // M25 Helios Clawcarrier. Cannon hits also count against the boss bar, so
   // the hull carries more health and the cannons fire a little more often to
   // keep the fight as long and as hard as before.
-  'stage-prism-expanse-commander-major-boss': { health: 0.64, timelineStretch: 1.6, projectileCount: 0.7, shotInterval: 1.3 },
+  'stage-prism-expanse-commander-major-boss': { health: 0.64, timelineStretch: 1.6, projectileCount: 0.7, shotInterval: 1.3, tallPhoneProjectileCount: 0.82 },
   // M30 Nullwake Revenant
   'stage-rail-meridian-commander-major-boss': { health: 0.33 },
   // M35 Meridian Harrower
   'stage-singularity-reach-commander-major-boss': { health: 0.8 },
   // M40 Aurora Oculus
-  'stage-gyroscope-array-commander-major-boss': { health: 0.88, timelineStretch: 1.28 },
+  'stage-gyroscope-array-commander-major-boss': { health: 0.74, timelineStretch: 1.18, tallPhoneProjectileCount: 0.86 },
   // M50 Umbra Needlewing
   // Umbra keeps its authored rhythm (its blackout/charge beats must not idle),
   // so it is paced by body health and shard density only. With the corner ram
   // a telegraphed, dodgeable side sweep on phone-width arenas, the fight's
   // pressure comes from a longer body and denser shards so it sits between
   // M45 and the route-B finale. Shard density saturates near 1.4-1.6.
-  'stage-crownclaw-frontier-commander-major-boss': { health: 0.62, projectileCount: 1.6 },
+  'stage-crownclaw-frontier-commander-major-boss': { health: 0.6, projectileCount: 1.42, tallPhoneProjectileCount: 0.9 },
   // M59 Cinderjaw Siege Beetle
-  'stage-hammerhead-line-route-b-cinderjaw': { health: 0.48, projectileCount: 0.86, shotInterval: 1.12 },
+  'stage-hammerhead-line-route-b-cinderjaw': { health: 0.47, projectileCount: 0.88, shotInterval: 1.1, tallPhoneProjectileCount: 0.92 },
   // M60 Vesperglass Mothmother. Phone arenas keep finale shots on screen
   // longer, so the pattern is thinned just enough for a normal ship to finish.
-  'stage-crownclaw-frontier-route-b-vesperglass': { health: 0.46, timelineStretch: 1.12, projectileCount: 0.84, shotInterval: 1.1, projectileSpeed: 0.94 }
+  'stage-crownclaw-frontier-route-b-vesperglass': { health: 0.45, timelineStretch: 1.12, projectileCount: 0.8, shotInterval: 1.12, projectileSpeed: 0.92, tallPhoneProjectileCount: 0.86 }
 });
 
 let activePacingTable: Readonly<Record<string, CampaignBossPacing>> = CAMPAIGN_BOSS_PACING;
@@ -168,10 +173,18 @@ const scaleTimeline = (
 /** Pure: returns a paced copy of a boss event (or the same event when untuned). */
 export const applyCampaignBossPacing = <T extends BossEvent>(
   event: T,
-  pacing: CampaignBossPacing | undefined = getCampaignBossPacing(event.id)
+  pacing: CampaignBossPacing | undefined = getCampaignBossPacing(event.id),
+  tallPhone = false
 ): T => {
   if (!pacing) return event;
   const health = pacing.health ?? 1;
+  const resolved = tallPhone && pacing.tallPhoneProjectileCount !== undefined
+    ? {
+      ...pacing,
+      projectileCount: (pacing.projectileCount ?? 1) * pacing.tallPhoneProjectileCount
+    }
+    : pacing;
+  pacing = resolved;
   const componentScale = pacing.componentHealth ?? health;
   const tempo = (event as { attackTempoMultiplier?: number }).attackTempoMultiplier;
   return {

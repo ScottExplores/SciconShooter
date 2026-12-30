@@ -9,10 +9,12 @@ const catalog = read('services/squadProgression.ts');
 const damageOf = (id) => Number(catalog.slice(catalog.indexOf(`id: '${id}'`)).match(/projectileDamage: ([0-9.]+),/)[1]);
 
 test('SS-7 support tuning: base damage lifts for the weak ships', () => {
-  assert.equal(damageOf('citation-dart'), 1.22);
+  assert.equal(damageOf('citation-dart'), 1.28);
   assert.equal(damageOf('helix-wasp'), 0.98);
-  assert.equal(damageOf('photon-manta'), 1.28);
-  assert.equal(damageOf('quorum-crab'), 1.55);
+  assert.equal(damageOf('photon-manta'), 1.42);
+  assert.equal(damageOf('quorum-crab'), 1.68);
+  assert.equal(damageOf('archive-beetle'), 1.12);
+  assert.equal(damageOf('ledger-hammer'), 1.72);
 });
 
 test('SS-7 support tuning: volley shapes', () => {

@@ -15,7 +15,7 @@ const bundle = esbuild.buildSync({
 });
 const loaded = { exports: {} };
 Function('require', 'module', 'exports', bundle.outputFiles[0].text)(require, loaded, loaded.exports);
-const { clampFloatingLabelCenter, estimateFloatingLabelWidth } = loaded.exports;
+const { clampFloatingLabelCenter, estimateFloatingLabelWidth, fitFloatingLabelFontSize } = loaded.exports;
 
 test('attack labels stay inside the 412px safe area', () => {
   const viewport = 412;
@@ -42,7 +42,19 @@ test('attack labels stay inside the 412px safe area', () => {
   const huge = clampFloatingLabelCenter(40, 'SIDE BARRAGE '.repeat(8).trim(), 15, viewport);
   assert.equal(huge, viewport / 2);
 
+  for (const phoneWidth of [333, 360, 390, 412]) {
+    for (const banner of ['MISSION COMPLETE!', 'MISSION LOST', 'TARGET ESCAPED — MISSION COMPLETE!']) {
+      const fitted = fitFloatingLabelFontSize(banner, 32, phoneWidth);
+      const fittedWidth = estimateFloatingLabelWidth(banner, fitted);
+      if (banner === 'MISSION COMPLETE!') {
+        assert.ok(fitted < 32, `${banner} stayed ${fitted}px on ${phoneWidth}px`);
+      }
+      assert.ok(fittedWidth <= phoneWidth - 16, `${banner} width ${fittedWidth} overflowed ${phoneWidth}px`);
+    }
+  }
+
   const logic = fs.readFileSync(path.join(root, 'services/gameLogic.ts'), 'utf8');
-  assert.match(logic, /clampFloatingLabelCenter\(x \+ 15, text, fontSize, this\.width\)/);
+  assert.match(logic, /fitFloatingLabelFontSize\(text, fontSize, this\.width\)/);
+  assert.match(logic, /clampFloatingLabelCenter\(x \+ 15, text, fittedSize, this\.width\)/);
   assert.match(logic, /new VisualEffect\(visualCenterX - 15, y, 'text'/);
 });

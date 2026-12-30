@@ -10,6 +10,20 @@ export const estimateFloatingLabelWidth = (text: string, fontSize: number) => {
   return letters * fontSize * FLOATING_LABEL_EM_WIDTH + Math.max(0, letters - 1) * FLOATING_LABEL_LETTER_SPACING;
 };
 
+export const fitFloatingLabelFontSize = (
+  text: string,
+  fontSize: number,
+  viewportWidth: number,
+  inset = FLOATING_LABEL_SAFE_INSET
+) => {
+  if (!Number.isFinite(fontSize) || fontSize <= 0) return fontSize;
+  if (!Number.isFinite(viewportWidth) || viewportWidth <= inset * 2) return fontSize;
+  const available = viewportWidth - inset * 2;
+  let fitted = fontSize;
+  while (fitted > 8 && estimateFloatingLabelWidth(text, fitted) > available) fitted -= 1;
+  return fitted;
+};
+
 export const clampFloatingLabelCenter = (
   centerX: number,
   text: string,
