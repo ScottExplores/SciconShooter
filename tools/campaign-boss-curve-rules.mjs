@@ -26,6 +26,11 @@ export const evaluateCampaignBossCurve = (summary) => {
       }
     }
   }
+  const m59 = byMission.get(59);
+  const m60 = byMission.get(60);
+  if (m59 && m60 && m60.clearRate > m59.clearRate) {
+    failures.push(`M60 (${m60.clearRate}) should not be easier than M59 (${m59.clearRate})`);
+  }
   const finaleRows = [59, 60].map((missionNumber) => byMission.get(missionNumber)).filter(Boolean);
   const openingRows = [5, 10, 15, 20].map((missionNumber) => byMission.get(missionNumber)).filter(Boolean);
   if (finaleRows.length === 2 && openingRows.length === 4) {
@@ -39,6 +44,23 @@ export const evaluateCampaignBossCurve = (summary) => {
     if (row.timeouts !== 0) failures.push(`M${row.missionNumber} timed out ${row.timeouts}x`);
     if (row.medianClearSeconds !== null && row.medianClearSeconds > MAXIMUM_MEDIAN_CLEAR_SECONDS) {
       failures.push(`M${row.missionNumber} median clear ${row.medianClearSeconds}s exceeds ${MAXIMUM_MEDIAN_CLEAR_SECONDS}s`);
+    }
+  }
+  return { passed: failures.length === 0, failures };
+};
+
+export const evaluateBossArchiveCurve = (summary) => {
+  const failures = [];
+  for (const row of summary) {
+    for (const difficulty of ['easy', 'medium', 'heroic']) {
+      const result = row[difficulty];
+      if (!result) {
+        failures.push(`M${row.missionNumber} ${difficulty} missing from the Archive matrix`);
+        continue;
+      }
+      if (result.clears < 1) {
+        failures.push(`M${row.missionNumber} ${difficulty} cleared ${result.clears}/${result.attempts} at expected power on the phone viewport`);
+      }
     }
   }
   return { passed: failures.length === 0, failures };

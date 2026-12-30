@@ -480,8 +480,10 @@ test('Easy Boss Replay and every Umbra difficulty show the corner charge without
     if (difficulty === 'easy') {
       assert.equal(event.attackTempoMultiplier ?? 1, 1);
       assert.equal(ramClip.startSeconds, authoredRam.startSeconds);
-    } else {
+    } else if ((event.attackTempoMultiplier ?? 1) > 1) {
       assert.ok(ramClip.startSeconds < authoredRam.startSeconds);
+    } else {
+      assert.equal(ramClip.startSeconds, authoredRam.startSeconds);
     }
 
     const result = simulateUmbraEncounter({

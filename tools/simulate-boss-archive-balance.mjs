@@ -661,7 +661,7 @@ try {
   };
 
   const difficulties = ['easy', 'medium', 'heroic'];
-  const seedCount = 4;
+  const seedCount = 8;
   const expectedTier = (missionNumber) => loadoutTiersForMission(missionNumber).find((tier) => tier.id === 'expected');
   const noSupports = supportSets.find((support) => support.id === 'none') ?? supportSets[0];
   const mobile = viewports.find((viewport) => viewport.id === 'mobile') ?? viewports[0];

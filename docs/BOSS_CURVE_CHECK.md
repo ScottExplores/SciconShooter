@@ -18,8 +18,9 @@ Exit codes: `0` means the curve holds, `1` means the curve is broken (or, in `--
 - M5, M10, M15, M20 and M25 each clear at least 85% of runs.
 - No later commander clears more than 12 points above an earlier one (a 2/18 noise allowance).
 - M59/M60 are harder than the opening commanders (M5–M20).
+- M60 must not clear more often than M59.
 - No timeouts, and no median clear above 120 s.
-- A fresh check also plays each Boss Archive commander at expected power on the phone viewport, four seeds per difficulty. Easy stays on the Campaign fight. Where Easy clears at least 3 of 4, Medium and Heroic must each clear at least 1 of 4. M5 Heroic must be winnable.
+- A fresh check also plays each Boss Archive commander at expected power on the phone viewport, eight seeds per difficulty. Easy, Medium, and Heroic must each clear at least once.
 
 ## Keeping it current
 

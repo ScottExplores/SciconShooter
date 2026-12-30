@@ -309,8 +309,8 @@ export const MINI_SHIP_CATALOG: readonly MiniShipCatalogEntry[] = [
     ability: 'pulse-cannon',
     purchaseCost: 0,
     maxLevel: MINI_SHIP_MAX_LEVEL,
-    fireIntervalFrames: 38,
-    projectileDamage: 1.04,
+    fireIntervalFrames: 34,
+    projectileDamage: 1.22,
     projectileColor: '#67e8f9',
     frames: miniFrames('citation-dart')
   },
@@ -322,8 +322,8 @@ export const MINI_SHIP_CATALOG: readonly MiniShipCatalogEntry[] = [
     ability: 'spread-cycle',
     purchaseCost: 90,
     maxLevel: MINI_SHIP_MAX_LEVEL,
-    fireIntervalFrames: 32,
-    projectileDamage: 0.72,
+    fireIntervalFrames: 28,
+    projectileDamage: 0.98,
     projectileColor: '#a7f3d0',
     frames: miniFrames('helix-wasp')
   },
@@ -335,8 +335,8 @@ export const MINI_SHIP_CATALOG: readonly MiniShipCatalogEntry[] = [
     ability: 'piercing-laser',
     purchaseCost: 140,
     maxLevel: MINI_SHIP_MAX_LEVEL,
-    fireIntervalFrames: 44,
-    projectileDamage: 1.06,
+    fireIntervalFrames: 38,
+    projectileDamage: 1.28,
     projectileColor: '#c4b5fd',
     frames: miniFrames('photon-manta')
   },
@@ -348,8 +348,8 @@ export const MINI_SHIP_CATALOG: readonly MiniShipCatalogEntry[] = [
     ability: 'coin-magnet',
     purchaseCost: 200,
     maxLevel: MINI_SHIP_MAX_LEVEL,
-    fireIntervalFrames: 48,
-    projectileDamage: 1.25,
+    fireIntervalFrames: 40,
+    projectileDamage: 1.55,
     projectileColor: '#fb7185',
     frames: miniFrames('quorum-crab')
   },
