@@ -272,19 +272,23 @@ const resolveMemberPose = (
   let scale = 1 + Math.sin(elapsedSeconds * 2.1 + phase) * 0.018;
   let edgeAttached = false;
   const choreography = definition.choreography;
+  // Wide desktop arenas otherwise fling paired cores and halo guardians far
+  // outside the ship's firing lane. Keep the phone ratios, and on wider
+  // viewports hold the same pixel spread the 390px phone already uses.
+  const laneScale = viewportWidth > 520 ? Math.min(1, 390 / viewportWidth) : 1;
 
   switch (choreography.kind) {
     case 'paired-crossfire': {
       if (member.archetypeId === choreography.coreArchetypeId) {
-        xRatio = index === 0 ? 0.29 : 0.71;
+        xRatio = index === 0 ? 0.5 - (0.21 * laneScale) : 0.5 + (0.21 * laneScale);
         yRatio = 0.22;
         rotationRadians += index === 0 ? -0.08 : 0.08;
       } else {
         const leaderIndex = index % 2;
         const orbitIndex = Math.floor(index / 2);
-        const centerX = leaderIndex === 0 ? 0.29 : 0.71;
+        const centerX = leaderIndex === 0 ? 0.5 - (0.21 * laneScale) : 0.5 + (0.21 * laneScale);
         const angle = elapsedSeconds * (leaderIndex === 0 ? 1.3 : -1.3) + orbitIndex * Math.PI;
-        xRatio = centerX + Math.cos(angle) * 0.105;
+        xRatio = centerX + Math.cos(angle) * 0.105 * laneScale;
         yRatio = 0.22 + Math.sin(angle) * 0.055;
         rotationRadians = angle + Math.PI / 2;
         scale = 0.78;
@@ -298,7 +302,8 @@ const resolveMemberPose = (
       } else {
         const count = Math.max(1, sameArchetype.length);
         const direction = stableUnit(`${seedKey}:guardian-direction`) < 0.5 ? -1 : 1;
-        const angle = (index / count) * TAU + elapsedSeconds * 0.72 * direction;
+        const orbitRate = viewportWidth > 520 ? 0.4 : 0.72;
+        const angle = (index / count) * TAU + elapsedSeconds * orbitRate * direction;
         xRatio = 0.5 + Math.cos(angle) * choreography.haloRadiusRatio;
         yRatio = 0.23 + Math.sin(angle) * choreography.haloRadiusRatio * 0.48;
         rotationRadians = angle + Math.PI / 2;

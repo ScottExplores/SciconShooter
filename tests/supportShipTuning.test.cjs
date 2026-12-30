@@ -38,6 +38,8 @@ test('level-4 supports hit bosses harder, and Archive Beetle keeps its wave miss
   const progression = read('services/miniShipCombatProgression.ts');
   assert.match(progression, /safeLevel >= 4 \? 1\.32 : 1\.1/);
   assert.match(progression, /getMiniShipBossAbilityScale/);
+  assert.match(progression, /LEVEL5_BOSS_ABILITY_SCALE/);
+  assert.match(progression, /safeLevel >= 5\) return LEVEL5_BOSS_ABILITY_SCALE/);
   assert.match(read('services/gameLogic.ts'), /getMiniShipBossAbilityScale\(shot\.squadCompanionLevel \?\? 1, shot\.squadAbilityKind\)/);
   assert.match(progression, /ARCHIVE_BEETLE_BOSS_DAMAGE_MULTIPLIER = 1\.24/);
   assert.equal(damageOf('archive-beetle'), 1.12);
