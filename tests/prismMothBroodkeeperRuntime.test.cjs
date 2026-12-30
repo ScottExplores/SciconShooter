@@ -5,35 +5,42 @@ const test = require('node:test');
 const ts = require('typescript');
 const vm = require('node:vm');
 
-const sourcePath = path.resolve(
-  __dirname,
-  '..',
-  'services',
-  'gameplay',
-  'bosses',
-  'PrismMothRuntime.ts'
-);
+const root = path.resolve(__dirname, '..');
+const loadTs = (absolutePath, cache = new Map()) => {
+  const resolvedPath = absolutePath.endsWith('.ts') ? absolutePath : `${absolutePath}.ts`;
+  if (cache.has(resolvedPath)) return cache.get(resolvedPath);
+  const compiled = ts.transpileModule(fs.readFileSync(resolvedPath, 'utf8'), {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022
+    }
+  }).outputText;
+  const moduleBox = { exports: {} };
+  cache.set(resolvedPath, moduleBox.exports);
+  const localRequire = (specifier) => {
+    if (!specifier.startsWith('.')) return require(specifier);
+    return loadTs(path.resolve(path.dirname(resolvedPath), specifier), cache);
+  };
+  vm.runInNewContext(
+    `(function(exports, require, module) { ${compiled} })(module.exports, localRequire, module);`,
+    {
+      module: moduleBox,
+      localRequire,
+      Array,
+      Math,
+      Number,
+      Object,
+      String
+    }
+  );
+  cache.set(resolvedPath, moduleBox.exports);
+  return moduleBox.exports;
+};
+const sourcePath = path.join(root, 'services', 'gameplay', 'bosses', 'PrismMothRuntime.ts');
 const source = fs.readFileSync(sourcePath, 'utf8');
-const compiled = ts.transpileModule(source, {
-  compilerOptions: {
-    module: ts.ModuleKind.CommonJS,
-    target: ts.ScriptTarget.ES2022
-  }
-}).outputText;
-const moduleBox = { exports: {} };
-vm.runInNewContext(
-  `(function(exports, require, module) { ${compiled} })(module.exports, require, module);`,
-  {
-    module: moduleBox,
-    exports: moduleBox.exports,
-    require,
-    Array,
-    Math,
-    Number,
-    Object,
-    String
-  }
-);
+const moduleBox = {
+  exports: loadTs(sourcePath)
+};
 
 const {
   PRISM_MOTH_ACTION_IDS,

@@ -42,7 +42,10 @@ export const resolvePaywallBossCadence = ({
   const health = clamp(Number(healthRatio) || 0, 0, 1);
   const tempo = normalizeAttackTempoMultiplier(attackTempoMultiplier);
   const authoredRayCycleLength = health <= 0.25 ? 232 : health <= 0.55 ? 274 : 318;
-  const rayCycleLength = scaleFrames(authoredRayCycleLength, tempo, 120);
+  // Archive Medium and Heroic keep their faster opening, then the exposed
+  // final phase eases slightly so the last rays stay readable.
+  const finalPhaseEase = tempo > 1 && health <= 0.25 ? 1.08 : 1;
+  const rayCycleLength = Math.round(scaleFrames(authoredRayCycleLength, tempo, 120) * finalPhaseEase);
   const authoredRayChargeFrames = health <= 0.25 ? 32 : health <= 0.55 ? 40 : 48;
   const rayChargeFrames = scaleFrames(
     authoredRayChargeFrames,
@@ -63,6 +66,7 @@ export const resolvePaywallBossCadence = ({
     Math.round((allArmorDestroyed ? 54 : 76) * (0.72 + health * 0.28))
   );
   const authoredCoreInterval = health <= 0.25 ? 42 : health <= 0.55 ? 56 : 74;
+  const easedCoreInterval = Math.round(scaleFrames(authoredCoreInterval, tempo, 28) * finalPhaseEase);
 
   return Object.freeze({
     attackTempoMultiplier: tempo,
@@ -72,6 +76,6 @@ export const resolvePaywallBossCadence = ({
     rayFireFrame,
     rayLifetimeFrames,
     boltInterval: scaleFrames(authoredBoltInterval, tempo, 30),
-    coreInterval: scaleFrames(authoredCoreInterval, tempo, 28)
+    coreInterval: easedCoreInterval
   });
 };

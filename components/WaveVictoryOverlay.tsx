@@ -75,7 +75,7 @@ const WaveVictoryOverlay: React.FC<WaveVictoryOverlayProps> = ({
   const resultSubtitle = bossArchiveReplay
     ? 'Practice encounter cleared'
     : campaignComplete
-      ? 'All 20 missions cleared'
+      ? 'All missions cleared'
       : `Mission ${summary.stage} cleared`;
   const primaryAction = campaignSaveFailed
     ? { prefix: 'Retry', target: 'Mission' }

@@ -153,7 +153,10 @@ const getUpperCombatAnchor = (engine, boss) => ({
   y: Math.max(
     0,
     Math.min(
-      Math.max(72, Math.min(engine.height * 0.13, 116)),
+      Math.max(
+        Math.max(72, Math.min(engine.height * 0.13, 116)),
+        engine.width < 520 ? 117 : 0
+      ),
       Math.max(0, engine.height - boss.height)
     )
   )

@@ -37,8 +37,28 @@ const LEVEL4_BOSS_ABILITY_SCALE: Readonly<Record<string, number>> = Object.freez
   'nova-volley': 0.84
 });
 
+/**
+ * Level 5 adds its own volley and damage step, so it cannot reuse the
+ * level-4 boss scales. These values keep the M60 support clear times in one
+ * band, each still faster than the same fight flown solo.
+ */
+const LEVEL5_BOSS_ABILITY_SCALE: Readonly<Record<string, number>> = Object.freeze({
+  'pulse-cannon': 1.22,
+  'spread-cycle': 1.42,
+  'piercing-laser': 1.28,
+  'coin-magnet': 1.24,
+  'twin-burst': 1.58,
+  'homing-missile': 2.12,
+  'targeting-laser': 1.46,
+  'prism-fan': 1.24,
+  'heavy-cannon': 1.26,
+  'nova-volley': 0.98
+});
+
 export const getMiniShipBossAbilityScale = (level: number, ability: string | undefined) => {
-  if (clampMiniShipLevel(level) < 4 || !ability) return 1;
+  const safeLevel = clampMiniShipLevel(level);
+  if (safeLevel < 4 || !ability) return 1;
+  if (safeLevel >= 5) return LEVEL5_BOSS_ABILITY_SCALE[ability] ?? 1;
   return LEVEL4_BOSS_ABILITY_SCALE[ability] ?? 1;
 };
 

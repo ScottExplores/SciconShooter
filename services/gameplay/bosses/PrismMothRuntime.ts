@@ -1,3 +1,5 @@
+import { getBossCombatEntranceY } from '../bossHudClearance';
+
 export const PRISM_MOTH_ACTION_IDS = Object.freeze([
   'wingbeat-weave',
   'brood-procession',
@@ -1166,7 +1168,7 @@ export const samplePrismMothSwoopPass = ({
   const rightCenterX = Math.max(width / 2, width - resolvedBossWidth / 2 - padding);
   const startCenterX = pass.entrySide === 'port' ? leftCenterX : rightCenterX;
   const endCenterX = pass.entrySide === 'port' ? rightCenterX : leftCenterX;
-  const topHudInset = Math.max(72, Math.min(height * 0.13, 116));
+  const topHudInset = getBossCombatEntranceY(width, height);
   const topCenterY = Math.max(
     resolvedBossHeight / 2 + topHudInset,
     height * 0.16

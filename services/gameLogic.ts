@@ -6,6 +6,10 @@ import {
   isAuthoredCampaignCommanderEventId
 } from './gameplay/bosses/campaignBossPacing';
 import {
+  getBossCombatEntranceY as resolveBossCombatEntranceY,
+  getPhoneBossHudClearanceY
+} from './gameplay/bossHudClearance';
+import {
   ARCHIVE_BEETLE_BOSS_DAMAGE_MULTIPLIER,
   getMiniShipBossAbilityScale,
   getMiniShipBossDamageMultiplier
@@ -4056,9 +4060,12 @@ export class GameEngine {
         boss.x = clamp((this.width - boss.width) / 2, 10, Math.max(10, this.width - boss.width - 10));
         boss.y = this.isAbyssalOctarch(boss)
           ? Math.max(16, this.height * 0.035)
-          : Math.max(72, Math.min(this.height * 0.13, 116));
+          : this.getBossCombatEntranceY();
       } else {
-        boss.y = Math.max(64, Math.min(this.height * 0.12, 104));
+        boss.y = Math.max(
+          Math.max(64, Math.min(this.height * 0.12, 104)),
+          this.getPhoneBossHudClearanceY()
+        );
       }
       this.applyConfiguredBossPhase(boss);
     }
@@ -4218,7 +4225,7 @@ export class GameEngine {
         && entity.sourceEventId === event.id
         && (entity.type === EntityType.BOSS || entity.type === EntityType.MINI_BOSS)
       ));
-      const targetEntranceY = Math.max(72, Math.min(this.height * 0.13, 116));
+      const targetEntranceY = this.getBossCombatEntranceY();
       for (const boss of bosses) {
         // A manual Sandbox attack start is an explicit request to begin at
         // the linked warning now. If the boss is still entering, the normal
@@ -9029,8 +9036,16 @@ export class GameEngine {
     this.removeBossCornerAmbushBeams(boss);
   }
 
+  private getPhoneBossHudClearanceY() {
+    return getPhoneBossHudClearanceY(this.width);
+  }
+
+  private getBossCombatEntranceY() {
+    return resolveBossCombatEntranceY(this.width, this.height);
+  }
+
   private getBossUpperCombatAnchor(boss: Entity) {
-    const targetY = Math.max(72, Math.min(this.height * 0.13, 116));
+    const targetY = this.getBossCombatEntranceY();
     return {
       x: clamp(
         (this.width - boss.width) / 2,
@@ -13398,7 +13413,7 @@ export class GameEngine {
        boss.x += dx * (0.03 + (this.wave * 0.005)) * movementSpeedMultiplier;
      }
 
-     if (boss.y < 100) boss.vy = boss.configuredSpeed ?? 2;
+     if (boss.y < Math.max(100, this.getPhoneBossHudClearanceY())) boss.vy = boss.configuredSpeed ?? 2;
      else {
         boss.vy = 0;
         if (movementPattern === 'arena-roam') {
@@ -15101,7 +15116,7 @@ export class GameEngine {
     const activeRays = this.entities.some((entity) => (
       entity.projectileVisualKind === 'boss-ray' && !entity.markedForDeletion
     ));
-    if (boss.y < 78) {
+    if (boss.y < Math.max(78, this.getPhoneBossHudClearanceY())) {
       boss.vy = boss.configuredSpeed ?? 2;
     } else {
       boss.vy = 0;
@@ -15159,7 +15174,7 @@ export class GameEngine {
   updateCrownClawBoss(boss: Entity) {
     const healthRatio = clamp(boss.hp / Math.max(1, boss.maxHp), 0, 1);
     const playerCenterX = this.player.x + this.player.width / 2;
-    if (boss.y < 64) {
+    if (boss.y < Math.max(64, this.getPhoneBossHudClearanceY())) {
       boss.vy = boss.configuredSpeed ?? 2;
     } else {
       boss.vy = 0;
@@ -15273,7 +15288,7 @@ export class GameEngine {
           projectileCount: actionSource.projectileCount
         }
       : undefined;
-    const targetEntranceY = Math.max(72, Math.min(this.height * 0.13, 116));
+    const targetEntranceY = this.getBossCombatEntranceY();
     const entranceProgress = clamp(
       (boss.y + boss.height) / Math.max(1, targetEntranceY + boss.height),
       0,
@@ -16198,7 +16213,10 @@ export class GameEngine {
     archetype: GeneratedBossArchetype,
     healthRatio: number
   ) {
-    const targetEntranceY = Math.max(64, Math.min(this.height * 0.12, 106));
+    const targetEntranceY = Math.max(
+      Math.max(64, Math.min(this.height * 0.12, 106)),
+      this.getPhoneBossHudClearanceY()
+    );
     if (boss.y < targetEntranceY) {
       boss.y += Math.max(1.4, boss.configuredSpeed ?? 2);
       boss.x += ((this.width - boss.width) / 2 - boss.x) * 0.06;
@@ -16369,7 +16387,7 @@ export class GameEngine {
   }
 
   updateArenaRoamingBoss(boss: Entity, healthRatio: number, phase: number) {
-    const targetEntranceY = Math.max(72, Math.min(this.height * 0.13, 116));
+    const targetEntranceY = this.getBossCombatEntranceY();
     if (boss.y < targetEntranceY) {
       boss.y += Math.max(1.4, boss.configuredSpeed ?? 2);
       boss.x += ((this.width - boss.width) / 2 - boss.x) * 0.06;
@@ -18279,7 +18297,11 @@ export class GameEngine {
     boss.x += (movement.x - boss.x) * 0.08;
     boss.y += (movement.y - boss.y) * 0.08;
     boss.x = clamp(boss.x, 6, Math.max(6, this.width - boss.width - 6));
-    boss.y = clamp(boss.y, 66, Math.max(66, this.height * 0.38));
+    boss.y = clamp(
+      boss.y,
+      Math.max(66, this.getPhoneBossHudClearanceY()),
+      Math.max(Math.max(66, this.getPhoneBossHudClearanceY()), this.height * 0.38)
+    );
     boss.vx = boss.x - previousX;
     boss.vy = boss.y - previousY;
     boss.bossPresentationBankRadians = movement.bankRadians;
@@ -22780,7 +22802,7 @@ export class GameEngine {
   updateConfiguredBossTimeline(boss: Entity, phase: number) {
     const timeline = boss.bossTimeline;
     if (!timeline) return false;
-    const targetEntranceY = Math.max(72, Math.min(this.height * 0.13, 116));
+    const targetEntranceY = this.getBossCombatEntranceY();
     const followPathOwnsClock = Boolean(
       boss.bossMovementPathId
       && boss.bossMovementPathStartFrame >= 0
@@ -23129,7 +23151,7 @@ export class GameEngine {
   }
 
   updateTimelineBossMovement(boss: Entity, healthRatio: number) {
-    const targetEntranceY = Math.max(72, Math.min(this.height * 0.13, 116));
+    const targetEntranceY = this.getBossCombatEntranceY();
     if (this.updatePrismMothTimelineMovement(boss, targetEntranceY, healthRatio)) {
       return;
     }
@@ -23607,7 +23629,7 @@ export class GameEngine {
 
   private returnBossToArenaIfStranded(boss: Entity) {
     if (this.bossMayLeaveArena(boss)) return;
-    const targetEntranceY = Math.max(72, Math.min(this.height * 0.13, 116));
+    const targetEntranceY = this.getBossCombatEntranceY();
     const enteringFromTop = boss.y < targetEntranceY && boss.vy >= 0;
     const fullyOutside = (
       boss.y + boss.height < 0
@@ -23695,7 +23717,7 @@ export class GameEngine {
     const playerCenterX = this.player.x + this.player.width / 2;
     const playerNearEdge = playerCenterX < this.width * 0.18 || playerCenterX > this.width * 0.82;
     const hasActiveBeam = this.entities.some(e => e.isBeam && !e.markedForDeletion);
-    if (boss.y < 80) boss.vy = boss.configuredSpeed ?? 2;
+    if (boss.y < Math.max(80, this.getPhoneBossHudClearanceY())) boss.vy = boss.configuredSpeed ?? 2;
     else {
       boss.vy = 0;
       if (!boss.isCharging && !hasActiveBeam) {

@@ -7,8 +7,10 @@ const ts = require('typescript');
 
 const root = path.resolve(__dirname, '..');
 
-const loadTypeScriptModule = (relativePath) => {
-  const source = fs.readFileSync(path.join(root, relativePath), 'utf8');
+const loadTypeScriptModule = (relativePath, cache = new Map()) => {
+  const absolutePath = path.join(root, relativePath);
+  if (cache.has(absolutePath)) return cache.get(absolutePath);
+  const source = fs.readFileSync(absolutePath, 'utf8');
   const compiled = ts.transpileModule(source, {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
@@ -16,10 +18,18 @@ const loadTypeScriptModule = (relativePath) => {
     }
   }).outputText;
   const module = { exports: {} };
+  cache.set(absolutePath, module.exports);
+  const localRequire = (specifier) => {
+    if (!specifier.startsWith('.')) return require(specifier);
+    const resolved = path.resolve(path.dirname(absolutePath), specifier);
+    const candidate = resolved.endsWith('.ts') ? resolved : `${resolved}.ts`;
+    return loadTypeScriptModule(path.relative(root, candidate), cache);
+  };
   vm.runInNewContext(
-    `(function(exports, require, module) { ${compiled} })(module.exports, require, module);`,
-    { module, require, Math, Number, Object, Boolean, Array }
+    `(function(exports, require, module) { ${compiled} })(module.exports, localRequire, module);`,
+    { module, localRequire, Math, Number, Object, Boolean, Array }
   );
+  cache.set(absolutePath, module.exports);
   return module.exports;
 };
 
@@ -72,6 +82,7 @@ test('Gatekeeper Prime patrol stays bounded in the upper arena without player tr
     assert.ok(sample.x <= sample.maximumX + 0.001);
     assert.ok(sample.y >= sample.minimumY - 0.001);
     assert.ok(sample.y <= sample.maximumY + 0.001);
+    assert.ok(sample.minimumY >= 117);
     assert.ok(sample.y + viewport.bossHeight < viewport.viewportHeight * 0.5);
 
     if (previousX !== undefined) {

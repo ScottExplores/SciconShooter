@@ -14,6 +14,9 @@ export const CAMPAIGN_BOSS_BALANCE_SOURCE_PATHS = Object.freeze([
   'services/gameplay/bosses/GatekeeperPrimeRuntime.ts',
   'services/gameplay/bosses/PaywallBossRuntime.ts',
   'services/gameplay/bosses/CornerAmbushRamRuntime.ts',
+  'services/gameplay/bosses/CornerAmbushBeamRuntime.ts',
+  'services/gameplay/bosses/PrismMothRuntime.ts',
+  'services/gameplay/bossHudClearance.ts',
   // The engine itself and the boss artwork that sets live hitboxes: an edit
   // to either can move the curve, so it must refresh the matrix too.
   'services/gameLogic.ts',

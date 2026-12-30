@@ -8,22 +8,31 @@ const ts = require('typescript');
 const root = path.resolve(__dirname, '..');
 
 const loadRuntime = () => {
-  const source = fs.readFileSync(
-    path.join(root, 'services', 'gameplay', 'bosses', 'CornerAmbushBeamRuntime.ts'),
-    'utf8'
-  );
-  const compiled = ts.transpileModule(source, {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022
-    }
-  }).outputText;
-  const moduleBox = { exports: {} };
-  vm.runInNewContext(
-    `(function(exports, require, module) { ${compiled} })(module.exports, require, module);`,
-    { module: moduleBox, require, Math, Number, Object, Array }
-  );
-  return { source, ...moduleBox.exports };
+  const cache = new Map();
+  const loadFile = (absolutePath) => {
+    const resolvedPath = absolutePath.endsWith('.ts') ? absolutePath : `${absolutePath}.ts`;
+    if (cache.has(resolvedPath)) return cache.get(resolvedPath);
+    const source = fs.readFileSync(resolvedPath, 'utf8');
+    const compiled = ts.transpileModule(source, {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022
+      }
+    }).outputText;
+    const moduleBox = { exports: {}, source };
+    cache.set(resolvedPath, moduleBox);
+    const localRequire = (specifier) => {
+      if (!specifier.startsWith('.')) return require(specifier);
+      return loadFile(path.resolve(path.dirname(resolvedPath), specifier)).exports;
+    };
+    vm.runInNewContext(
+      `(function(exports, require, module) { ${compiled} })(module.exports, localRequire, module);`,
+      { module: moduleBox, localRequire, Math, Number, Object, Array }
+    );
+    return moduleBox;
+  };
+  const loaded = loadFile(path.join(root, 'services', 'gameplay', 'bosses', 'CornerAmbushBeamRuntime.ts'));
+  return { source: loaded.source, ...loaded.exports };
 };
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
@@ -77,7 +86,7 @@ test('corner ambush ray reaches the viewport edge and respects mobile-safe margi
 
   assert.ok(mobile.bossX >= 12);
   assert.ok(mobile.bossX + 180 <= 390 - 12);
-  assert.ok(mobile.bossY >= Math.max(72, Math.min(844 * 0.13, 116)));
+  assert.ok(mobile.bossY >= 117);
   assert.ok(mobile.targetX <= 390 - 24);
   assert.ok(mobile.targetY <= 844 - 24);
   assert.ok(

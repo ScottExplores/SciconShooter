@@ -1,3 +1,5 @@
+import { getBossCombatEntranceY } from '../bossHudClearance';
+
 export const CORNER_AMBUSH_BEAM_MIN_WARNING_SECONDS = 0.8;
 export const CORNER_AMBUSH_BEAM_MAX_WARNING_SECONDS = 2.5;
 export const CORNER_AMBUSH_BEAM_MIN_LIVE_SECONDS = 0.3;
@@ -94,7 +96,7 @@ export const resolveCornerAmbushBeamLock = (
     input.mobileProfile ? 12 : 24,
     arenaWidth * (input.mobileProfile ? 0.035 : 0.04)
   );
-  const combatAnchorY = Math.max(72, Math.min(arenaHeight * 0.13, 116));
+  const combatAnchorY = getBossCombatEntranceY(arenaWidth, arenaHeight);
   const verticalMargin = Math.max(
     combatAnchorY,
     input.mobileProfile ? 48 : 60,

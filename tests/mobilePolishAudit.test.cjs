@@ -108,6 +108,28 @@ test('campaign map branch labels wrap instead of clipping mid-word', () => {
   assert.doesNotMatch(label, /text-overflow:\s*ellipsis/);
 });
 
+test('phone campaign map hides route clutter and keeps star goals readable', () => {
+  const css = read('components', 'campaign-map.css');
+  const start = css.indexOf('@media (max-width: 430px)');
+  const end = css.indexOf('@media (max-width: 350px)');
+  const phone = start >= 0 && end > start ? css.slice(start, end) : '';
+  assert.match(phone, /\.campaign-map-heading span \{[\s\S]*?display:\s*none/);
+  assert.match(phone, /\.campaign-map-node-role \{[\s\S]*?display:\s*none/);
+  assert.match(phone, /\.campaign-map-records--personal/);
+  assert.match(phone, /\.campaign-map-node-stars \{[\s\S]*?font-size:\s*0\.92rem/);
+  assert.match(css, /\.campaign-map-objective__label/);
+});
+
+test('phone boss holds stay below the health frame', () => {
+  const clearance = read('services', 'gameplay', 'bossHudClearance.ts');
+  const engine = read('services', 'gameLogic.ts');
+  const gatekeeper = read('services', 'gameplay', 'bosses', 'GatekeeperPrimeRuntime.ts');
+  assert.match(clearance, /export const getPhoneBossHudClearanceY/);
+  assert.match(engine, /resolveBossCombatEntranceY\(this\.width, this\.height\)/);
+  assert.match(engine, /Math\.max\(78, this\.getPhoneBossHudClearanceY\(\)\)/);
+  assert.match(gatekeeper, /getPhoneBossHudClearanceY\(viewportWidth\)/);
+});
+
 test('campaign map node role labels wrap instead of clipping Formation Remix', () => {
   const css = read('components', 'campaign-map.css');
   const role = css.match(/\.campaign-map-node-role \{[\s\S]*?\}/)?.[0] || '';
@@ -126,6 +148,16 @@ test('campaign victory cannot continue when the clear was not saved', () => {
   assert.doesNotMatch(app, /const campaignSaveFailed = Boolean\(\s*isCampaignRun/);
   assert.match(overlay, /campaignSaveFailed/);
   assert.match(overlay, /prefix: 'Retry', target: 'Mission'/);
+});
+
+test('phone mission feedback stays clear of the mission record', () => {
+  const css = read('components', 'mission-feedback.css');
+  const card = read('components', 'MissionFeedbackCard.tsx');
+  assert.match(css, /@media \(max-width: 430px\) \{[\s\S]*\.wave-victory-stage:has\(\.mission-feedback-card\) \.wave-record-shell/);
+  assert.match(css, /\.mission-feedback-comment\.is-collapsed \{\s*display:\s*none;/);
+  assert.match(card, /mission-feedback-comment\$\{rating \? '' : ' is-collapsed'\}/);
+  assert.match(card, /mission-feedback-card\$\{rating \? '' : ' is-unrated'\}/);
+  assert.match(css, /\.mission-feedback-card\.is-unrated \.mission-feedback-actions \{\s*display:\s*none;/);
 });
 
 test('archive and optional-route defeat screens keep their exit actions reachable', () => {
