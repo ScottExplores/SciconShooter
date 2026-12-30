@@ -15,7 +15,7 @@ const bundle = esbuild.buildSync({
 });
 const loaded = { exports: {} };
 Function('require', 'module', 'exports', bundle.outputFiles[0].text)(require, loaded, loaded.exports);
-const { clampFloatingLabelCenter, estimateFloatingLabelWidth, fitFloatingLabelFontSize } = loaded.exports;
+const { clampFloatingLabelCenter, estimateFloatingLabelWidth, fitFloatingLabelFontSize, missionBannerSafeInset } = loaded.exports;
 
 test('attack labels stay inside the 412px safe area', () => {
   const viewport = 412;
@@ -46,10 +46,14 @@ test('attack labels stay inside the 412px safe area', () => {
     for (const banner of ['MISSION COMPLETE!', 'MISSION LOST', 'TARGET ESCAPED — MISSION COMPLETE!']) {
       const fitted = fitFloatingLabelFontSize(banner, 32, phoneWidth);
       const fittedWidth = estimateFloatingLabelWidth(banner, fitted);
+      const phoneInset = missionBannerSafeInset(phoneWidth);
+      const inset = banner === 'MISSION COMPLETE!' || banner === 'MISSION LOST' ? phoneInset : 8;
       if (banner === 'MISSION COMPLETE!') {
         assert.ok(fitted < 32, `${banner} stayed ${fitted}px on ${phoneWidth}px`);
+        assert.ok(fitted >= 12, `${banner} shrank to ${fitted}px on ${phoneWidth}px`);
       }
-      assert.ok(fittedWidth <= phoneWidth - 16, `${banner} width ${fittedWidth} overflowed ${phoneWidth}px`);
+      assert.ok(fittedWidth <= phoneWidth - inset * 2, `${banner} width ${fittedWidth} overflowed ${phoneWidth}px inset ${inset}`);
+      assert.ok((phoneWidth - fittedWidth) / 2 >= inset, `${banner} margin ${(phoneWidth - fittedWidth) / 2} is inside the ${inset}px phone inset`);
     }
   }
 
