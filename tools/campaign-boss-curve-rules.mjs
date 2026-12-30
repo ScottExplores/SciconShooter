@@ -14,6 +14,16 @@ export const CURVE_SEED_COUNT = 8;
 export const MEANINGFUL_WIN_GAP = 2;
 export const LATE_CAMPAIGN_MISSIONS = Object.freeze([40, 45, 50, 59, 60]);
 export const CURVE_VIEWPORTS = Object.freeze(['mobile', 'desktop']);
+// Archive Medium and Heroic must stay finishable. Early commanders are held
+// to a higher floor because those fights are the first hard modes a pilot sees.
+export const EARLY_ARCHIVE_MISSIONS = Object.freeze([5, 10, 15, 20]);
+export const ARCHIVE_MEDIUM_MINIMUM_WINS = 4;
+export const ARCHIVE_HEROIC_MINIMUM_WINS = 3;
+export const EARLY_ARCHIVE_MEDIUM_MINIMUM_WINS = 6;
+export const EARLY_ARCHIVE_HEROIC_MINIMUM_WINS = 5;
+// Win rates on the late campaign are often perfect, so a later boss also
+// fails when it costs meaningfully less of the ship's lives than an earlier one.
+export const LATE_DAMAGE_FRACTION_ALLOWANCE = 0.08;
 
 export const evaluateCampaignBossCurve = (summary) => {
   const failures = [];
@@ -73,6 +83,15 @@ export const evaluateBossArchiveCurve = (summary) => {
       if (result.clears < 1) {
         failures.push(`M${row.missionNumber} ${difficulty} cleared ${result.clears}/${result.attempts} at expected power on ${viewport}`);
       }
+      const early = EARLY_ARCHIVE_MISSIONS.includes(row.missionNumber);
+      const mediumFloor = early ? EARLY_ARCHIVE_MEDIUM_MINIMUM_WINS : ARCHIVE_MEDIUM_MINIMUM_WINS;
+      const heroicFloor = early ? EARLY_ARCHIVE_HEROIC_MINIMUM_WINS : ARCHIVE_HEROIC_MINIMUM_WINS;
+      if (difficulty === 'medium' && result.clears < mediumFloor) {
+        failures.push(`M${row.missionNumber} Medium cleared ${result.clears}/${result.attempts} on ${viewport}, below the ${mediumFloor}/${CURVE_SEED_COUNT} floor`);
+      }
+      if (difficulty === 'heroic' && result.clears < heroicFloor) {
+        failures.push(`M${row.missionNumber} Heroic cleared ${result.clears}/${result.attempts} on ${viewport}, below the ${heroicFloor}/${CURVE_SEED_COUNT} floor`);
+      }
     }
     if (row.medium && row.easy && winGap(row.medium, row.easy) > MEANINGFUL_WIN_GAP) {
       failures.push(`M${row.missionNumber} Medium ${row.medium.clears}/${row.medium.attempts} wins more than Easy ${row.easy.clears}/${row.easy.attempts} on ${viewport}`);
@@ -98,6 +117,12 @@ export const evaluateExpectedCampaignCurve = (summary) => {
       }
     }
     for (const missionNumber of LATE_CAMPAIGN_MISSIONS) {
+      const row = byMission.get(missionNumber);
+      if (row && !Number.isFinite(row.meanDamageFraction)) {
+        failures.push(`M${missionNumber} on ${viewport} is missing damage taken`);
+      }
+    }
+    for (const missionNumber of LATE_CAMPAIGN_MISSIONS) {
       if (!byMission.get(missionNumber)) {
         failures.push(`M${missionNumber} missing from the expected-power ${viewport} curve`);
       }
@@ -109,6 +134,13 @@ export const evaluateExpectedCampaignCurve = (summary) => {
         if (!earlier || !later) continue;
         if (later.clears > earlier.clears + MEANINGFUL_WIN_GAP) {
           failures.push(`M${later.missionNumber} (${later.clears}/${later.attempts}) is meaningfully easier than M${earlier.missionNumber} (${earlier.clears}/${earlier.attempts}) on ${viewport}`);
+        }
+        if (
+          Number.isFinite(later.meanDamageFraction)
+          && Number.isFinite(earlier.meanDamageFraction)
+          && later.meanDamageFraction + LATE_DAMAGE_FRACTION_ALLOWANCE < earlier.meanDamageFraction
+        ) {
+          failures.push(`M${later.missionNumber} damage ${later.meanDamageFraction} is meaningfully easier than M${earlier.missionNumber} damage ${earlier.meanDamageFraction} on ${viewport}`);
         }
       }
     }

@@ -74,9 +74,9 @@ if (!useArtifact) {
   }
   const expectedPayload = JSON.parse(expectedRun.stdout.slice(expectedStart));
   console.log('Campaign expected-power curve, 8 shared seeds');
-  console.log('Mission | Viewport | Clears');
+  console.log('Mission | Viewport | Clears | Damage');
   for (const row of expectedPayload.summary) {
-    console.log(`M${row.missionNumber} | ${row.viewport} | ${row.clears}/${row.attempts}`);
+    console.log(`M${row.missionNumber} | ${row.viewport} | ${row.clears}/${row.attempts} | ${row.meanDamageFraction ?? '-'}`);
   }
   const expectedVerdict = evaluateExpectedCampaignCurve(expectedPayload.summary);
   if (!expectedVerdict.passed) {
