@@ -14,9 +14,15 @@ import { isIntactCampaignBossSprite } from './standaloneBossSprites';
 import {
   intactBossBreakMask,
   intactBossFamilyForSprite,
+  intactBossPartBroken,
   sampleIntactBossLivingPose,
   type IntactBossPartPose
 } from './boss-rigs/IntactBossLivingPose';
+import {
+  layeredBossDeathPartVisible,
+  modularBossPartHiddenByDestroyedComponents,
+  selectModularBossDeathFragments
+} from './boss-rigs/destroyedBossPartVisibility';
 import { EntityType, PowerupType } from '../../types';
 import { BOSS_CANNON_SCALE, CROWNCLAW_ARM_SCALE, Entity, GameEngine, VisualEffect } from '../gameLogic';
 import type { BossComponentState, BossPartId, GameRuntimeState, StageTakeoffPresentation } from '../gameLogic';
@@ -337,6 +343,15 @@ type ModularPreviewBossRigView = {
   };
 };
 
+type BossDeathLayeredComponent = {
+  id: string;
+  destroyed: boolean;
+  centerXRatio: number;
+  centerYRatio: number;
+  widthRatio: number;
+  heightRatio: number;
+};
+
 type BossSnapshot = {
   id: string;
   x: number;
@@ -346,6 +361,12 @@ type BossSnapshot = {
   textureKey: string;
   rotation: number;
   modularDestruction?: ModularBossDestructionSnapshot;
+  destroyedComponentIds: readonly string[];
+  layeredComponents?: readonly BossDeathLayeredComponent[];
+  bossRigId?: string;
+  spriteUrl?: string;
+  intactBreakMask?: number;
+  prismMoth?: boolean;
 };
 
 type ModularBossDestructionFragmentSnapshot = {
@@ -1479,6 +1500,14 @@ export class PixiGameRenderer {
   private readonly bossCannonDamageEffectFrames = new Map<string, number>();
   private readonly bossDeathRoot = new Container();
   private readonly bossDeathSprite = new Sprite(Texture.WHITE);
+  private readonly bossDeathMask = new Graphics();
+  private readonly bossDeathParts = new Container();
+  private readonly bossDeathPartSprites = {
+    'left-cannon': new Sprite(Texture.WHITE),
+    'right-cannon': new Sprite(Texture.WHITE),
+    helmet: new Sprite(Texture.WHITE)
+  } as const;
+  private readonly bossDeathIntactSprites = [new Sprite(Texture.WHITE), new Sprite(Texture.WHITE), new Sprite(Texture.WHITE)] as const;
   private readonly bossDeathFragments = new Container();
   private readonly bossDeathCore = new Graphics();
   private readonly bossDeathText = createText(24, '#a7f3d0');
@@ -1993,9 +2022,25 @@ export class PixiGameRenderer {
     this.bossDeathText.anchor.set(0.5);
     this.bossDeathRoot.eventMode = 'none';
     this.bossDeathFragments.eventMode = 'none';
+    this.bossDeathParts.eventMode = 'none';
+    this.bossDeathMask.eventMode = 'none';
+    this.bossDeathMask.visible = true;
+    this.bossDeathMask.alpha = 1;
+    for (const sprite of Object.values(this.bossDeathPartSprites)) {
+      sprite.anchor.set(0.5);
+      sprite.visible = false;
+      this.bossDeathParts.addChild(sprite);
+    }
+    for (const sprite of this.bossDeathIntactSprites) {
+      sprite.anchor.set(0.5);
+      sprite.visible = false;
+      this.bossDeathParts.addChild(sprite);
+    }
     this.bossDeathRoot.visible = false;
     this.bossDeathRoot.addChild(
       this.bossDeathSprite,
+      this.bossDeathMask,
+      this.bossDeathParts,
       this.bossDeathFragments,
       this.bossDeathCore,
       this.bossDeathText
@@ -5478,9 +5523,21 @@ export class PixiGameRenderer {
     });
     const destruction = registration.manifest.destruction;
     if (destruction) {
+      const destructionComponents = entity.bossComponents ?? [];
+      const octarchDestruction = registration.manifest.id === ABYSSAL_OCTARCH_MODULAR_RIG_ID;
+      const prismMothDestruction = entity.bossAttackArchetype === 'prism-moth';
       const fragments = destruction.fragments.flatMap((authored) => {
         const part = hierarchy.partById[authored.partId];
         if (!part?.frameId || !part.anchor) return [];
+        if (modularBossPartHiddenByDestroyedComponents({
+          partId: part.id,
+          role: part.role,
+          components: destructionComponents,
+          octarch: octarchDestruction,
+          prismMoth: prismMothDestruction
+        })) {
+          return [];
+        }
         const scaleX = Math.max(0.0001, Math.hypot(part.worldTransform.a, part.worldTransform.b));
         const determinant = (
           part.worldTransform.a * part.worldTransform.d
@@ -5502,13 +5559,22 @@ export class PixiGameRenderer {
           scaleY: fragmentScaleY
         })];
       });
-      this.modularBossDestructionSnapshot = fragments.length > 0
+      const survivingFragments = selectModularBossDeathFragments(
+        fragments.map((fragment) => ({
+          ...fragment,
+          partId: fragment.authored.partId,
+          role: hierarchy.partById[fragment.authored.partId]?.role ?? ''
+        })),
+        destructionComponents,
+        { octarch: octarchDestruction, prismMoth: prismMothDestruction }
+      );
+      this.modularBossDestructionSnapshot = survivingFragments.length > 0
         ? Object.freeze({
             entityId: entity.id,
             sequence: destruction,
             designScaleX,
             designScaleY,
-            fragments: Object.freeze(fragments)
+            fragments: Object.freeze(survivingFragments)
           })
         : null;
     } else if (this.modularBossDestructionSnapshot?.entityId === entity.id) {
@@ -6385,6 +6451,116 @@ export class PixiGameRenderer {
       view.sprite.destroy({ texture: false, textureSource: false });
     }
     this.bossDeathFragmentViews = [];
+    this.bossDeathSprite.mask = null;
+    this.bossDeathMask.clear();
+    this.bossDeathMask.visible = true;
+    this.bossDeathMask.alpha = 1;
+    for (const sprite of Object.values(this.bossDeathPartSprites)) {
+      sprite.visible = false;
+    }
+    for (const sprite of this.bossDeathIntactSprites) {
+      sprite.visible = false;
+    }
+  }
+
+  private bossDeathComponentTextureKey(rigId: string | undefined, componentId: string) {
+    if (rigId === 'paywall-siege') {
+      if (componentId === 'left-cannon') return ASSETS.PIXI_BOSS_PAYWALL_CANNON_LEFT;
+      if (componentId === 'right-cannon') return ASSETS.PIXI_BOSS_PAYWALL_CANNON_RIGHT;
+      if (componentId === 'helmet') return ASSETS.PIXI_BOSS_PAYWALL_HELMET;
+    }
+    if (rigId === 'open-orbit') {
+      if (componentId === 'left-cannon') return ASSETS.PIXI_BOSS_OPEN_ORBIT_ARM_LEFT;
+      if (componentId === 'right-cannon') return ASSETS.PIXI_BOSS_OPEN_ORBIT_ARM_RIGHT;
+    }
+    if (rigId === 'citation-storm') {
+      if (componentId === 'left-cannon') return ASSETS.PIXI_BOSS_CITATION_CLAW_LEFT;
+      if (componentId === 'right-cannon') return ASSETS.PIXI_BOSS_CITATION_CLAW_RIGHT;
+    }
+    if (rigId === 'crown-claw') {
+      if (componentId === 'left-cannon') return ASSETS.PIXI_BOSS_CROWNCLAW_GUN_LEFT;
+      if (componentId === 'right-cannon') return ASSETS.PIXI_BOSS_CROWNCLAW_GUN_RIGHT;
+    }
+    return undefined;
+  }
+
+  private configureBossDeathLayeredParts(snapshot: BossSnapshot) {
+    const components = snapshot.layeredComponents ?? [];
+    if (components.length === 0) return false;
+    const destroyed = components.filter((component) => component.destroyed);
+    this.bossDeathMask.clear();
+    if (destroyed.length > 0) {
+      this.bossDeathMask.visible = true;
+      this.bossDeathMask.rect(-snapshot.width / 2, -snapshot.height / 2, snapshot.width, snapshot.height)
+        .fill({ color: 0xffffff, alpha: 1 });
+      for (const component of destroyed) {
+        const width = snapshot.width * component.widthRatio;
+        const height = snapshot.height * component.heightRatio;
+        this.bossDeathMask.rect(
+          (component.centerXRatio - 0.5) * snapshot.width - width / 2,
+          (component.centerYRatio - 0.5) * snapshot.height - height / 2,
+          width,
+          height
+        ).cut();
+      }
+      this.bossDeathSprite.mask = this.bossDeathMask;
+    }
+    for (const component of components) {
+      const sprite = this.bossDeathPartSprites[component.id as keyof typeof this.bossDeathPartSprites];
+      if (!sprite) continue;
+      const textureKey = this.bossDeathComponentTextureKey(snapshot.bossRigId, component.id);
+      const texture = textureKey ? this.textureBank.get(textureKey) : undefined;
+      const visible = snapshot.bossRigId === 'paywall-siege'
+        && layeredBossDeathPartVisible(component.id, components)
+        && Boolean(texture);
+      sprite.visible = visible;
+      if (!visible || !texture) continue;
+      sprite.texture = texture;
+      sprite.position.set(
+        (component.centerXRatio - 0.5) * snapshot.width,
+        (component.centerYRatio - 0.5) * snapshot.height
+      );
+      const visualScale = component.id === 'helmet'
+        ? 1
+        : snapshot.bossRigId === 'crown-claw'
+          ? CROWNCLAW_ARM_SCALE
+          : BOSS_CANNON_SCALE;
+      sprite.width = snapshot.width * component.widthRatio * visualScale;
+      sprite.height = snapshot.height * component.heightRatio * visualScale;
+      sprite.alpha = 1;
+    }
+    return destroyed.length > 0;
+  }
+
+  private configureBossDeathIntactParts(snapshot: BossSnapshot) {
+    const family = intactBossFamilyForSprite(snapshot.spriteUrl);
+    if (!family || snapshot.intactBreakMask === undefined) return false;
+    const texture = this.textureBank.get(snapshot.textureKey);
+    if (!texture || texture === Texture.WHITE || texture.width < 8) return false;
+    const pose = sampleIntactBossLivingPose({
+      spriteUrl: snapshot.spriteUrl,
+      frame: 0,
+      healthRatio: 1,
+      reducedMotion: true
+    });
+    if (!pose) return false;
+    this.bossDeathSprite.visible = false;
+    pose.parts.forEach((part, index) => {
+      const sprite = this.bossDeathIntactSprites[index];
+      const broken = intactBossPartBroken(snapshot.intactBreakMask ?? 0, part.id);
+      const partTexture = this.intactPartTexture(texture, part);
+      sprite.visible = Boolean(partTexture) && !broken;
+      if (!sprite.visible || !partTexture) return;
+      sprite.texture = partTexture;
+      sprite.position.set(
+        ((part.crop.x + part.crop.w / 2) - 0.5) * snapshot.width,
+        ((part.crop.y + part.crop.h / 2) - 0.5) * snapshot.height
+      );
+      sprite.width = part.crop.w * snapshot.width;
+      sprite.height = part.crop.h * snapshot.height;
+      sprite.alpha = 1;
+    });
+    return true;
   }
 
   private configureBossDeathFragments(snapshot: BossSnapshot) {
@@ -6428,6 +6604,10 @@ export class PixiGameRenderer {
     this.bossDeathSprite.tint = '#ffffff';
     const usesModularFragments = this.configureBossDeathFragments(snapshot);
     this.bossDeathSprite.visible = !usesModularFragments;
+    if (!usesModularFragments) {
+      const usedIntactParts = this.configureBossDeathIntactParts(snapshot);
+      if (!usedIntactParts) this.configureBossDeathLayeredParts(snapshot);
+    }
     this.bossDeathCore.clear();
     this.bossDeathText.visible = false;
     this.bossDeathText.text = 'SECTOR CLEARED';
@@ -6438,10 +6618,12 @@ export class PixiGameRenderer {
     const cached = this.textureBank.get(snapshot.textureKey);
     if (cached) {
       this.bossDeathSprite.texture = cached;
+      if (!this.configureBossDeathIntactParts(snapshot)) this.configureBossDeathLayeredParts(snapshot);
     } else {
       this.textureBank.load(snapshot.textureKey).then((texture) => {
         if (this.destroyed || request !== this.bossDeathTextureRequest) return;
         this.bossDeathSprite.texture = texture;
+        if (!this.configureBossDeathIntactParts(snapshot)) this.configureBossDeathLayeredParts(snapshot);
       }).catch(() => undefined);
     }
   }
@@ -6449,6 +6631,15 @@ export class PixiGameRenderer {
   private updateBossPresentation(engine: GameEngine, deltaMs: number) {
     const boss = engine.entities.find((entity) => entity.type === EntityType.BOSS && !entity.markedForDeletion);
     if (boss) {
+      const bossView = this.views.get(boss.id);
+      const layeredComponents = (boss.bossComponents ?? []).map((component) => ({
+        id: component.id,
+        destroyed: component.destroyed,
+        centerXRatio: component.centerXRatio,
+        centerYRatio: component.centerYRatio,
+        widthRatio: component.widthRatio,
+        heightRatio: component.heightRatio
+      }));
       this.lastBossSnapshot = {
         id: boss.id,
         x: boss.x,
@@ -6459,7 +6650,16 @@ export class PixiGameRenderer {
         rotation: boss.bossPresentationBankRadians,
         modularDestruction: this.modularBossDestructionSnapshot?.entityId === boss.id
           ? this.modularBossDestructionSnapshot
-          : undefined
+          : undefined,
+        destroyedComponentIds: layeredComponents.filter((component) => component.destroyed).map((component) => component.id),
+        layeredComponents,
+        bossRigId: boss.bossRigId,
+        spriteUrl: boss.spriteUrl,
+        intactBreakMask: bossView?.intactParts?.breakMask
+          ?? (intactBossFamilyForSprite(boss.spriteUrl)
+            ? intactBossBreakMask(boss.maxHp > 0 ? boss.hp / boss.maxHp : 1)
+            : undefined),
+        prismMoth: boss.bossAttackArchetype === 'prism-moth'
       };
       this.bossDeathHandled = false;
       this.bossDeathAge = -1;
@@ -6505,6 +6705,18 @@ export class PixiGameRenderer {
     this.bossDeathRoot.scale.set(snapshot.modularDestruction ? 1 : 1 + progress * 0.22);
     this.bossDeathSprite.alpha = clamp(1 - Math.max(0, progress - 0.62) / 0.38, 0, 1);
     this.bossDeathSprite.tint = Math.floor(this.bossDeathAge / 70) % 2 === 0 ? '#ffffff' : '#fb7185';
+    const deathPartAlpha = this.bossDeathSprite.alpha;
+    const deathPartTint = this.bossDeathSprite.tint;
+    for (const sprite of Object.values(this.bossDeathPartSprites)) {
+      if (!sprite.visible) continue;
+      sprite.alpha = deathPartAlpha;
+      sprite.tint = deathPartTint;
+    }
+    for (const sprite of this.bossDeathIntactSprites) {
+      if (!sprite.visible) continue;
+      sprite.alpha = deathPartAlpha;
+      sprite.tint = deathPartTint;
+    }
 
     if (snapshot.modularDestruction) {
       const elapsedFrames = this.bossDeathAge * 60 / 1000;
